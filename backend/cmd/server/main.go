@@ -30,7 +30,8 @@ func main() {
 		sessions.SignupLimit = n
 	}
 	sessions.RegisterRoutes(mux)
-	catalog := &books.Service{DB: db, Auth: sessions, Store: gramedia.New()}
+	store := gramedia.New()
+	catalog := &books.Service{DB: db, Auth: sessions, Store: store}
 	if err := db.QueryRow(`SELECT COUNT(IF(table_name IN ('loans','reviews'),1,NULL))=2,COUNT(IF(table_name='reading_list_items',1,NULL))>0 FROM information_schema.tables WHERE table_schema=DATABASE()`).Scan(&catalog.HasReviews, &catalog.HasReadingList); err != nil {
 		log.Fatal("Cannot read schema")
 	}
@@ -42,7 +43,7 @@ func main() {
 	lending := &loan.Service{DB: db, Auth: sessions}
 	lending.RegisterRoutes(mux)
 	catalog.Borrow = lending.Check
-	shelf := &readinglist.Service{DB: db, Auth: sessions}
+	shelf := &readinglist.Service{DB: db, Auth: sessions, Store: store}
 	shelf.RegisterRoutes(mux)
 	renderer, err := registerFrontend(mux, os.DirFS("frontend"))
 	if err != nil {

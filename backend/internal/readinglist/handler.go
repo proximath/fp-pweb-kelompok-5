@@ -9,6 +9,7 @@ import (
 
 func (s *Service) RegisterRoutes(m *http.ServeMux) {
 	m.Handle("GET /api/reading-list", s.Auth.Login(httpx.Handler(s.list)))
+	m.Handle("GET /api/reading-list/recommendations", s.Auth.Login(httpx.Handler(s.recommendations)))
 	m.Handle("POST /api/reading-list", s.Auth.Login(httpx.Handler(s.add)))
 	m.Handle("PATCH /api/reading-list/{bookId}", s.Auth.Login(httpx.Handler(s.update)))
 	m.Handle("DELETE /api/reading-list/{bookId}", s.Auth.Login(httpx.Handler(s.remove)))

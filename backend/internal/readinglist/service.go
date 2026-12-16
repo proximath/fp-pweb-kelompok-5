@@ -14,8 +14,9 @@ const statusMessage = "Choose Want to read, Reading or Read."
 var errNotOnList = httpx.Err(404, "This book isn't on your reading list.")
 
 type Service struct {
-	DB   *sql.DB
-	Auth *auth.Service
+	DB    *sql.DB
+	Auth  *auth.Service
+	Store Store
 }
 
 type List struct {
