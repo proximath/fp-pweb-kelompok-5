@@ -1,0 +1,50 @@
+{{define "filters"}}
+<form class="row g-3 align-items-end mb-4" method="get" role="search">
+  <label class="col-lg-4">Title, author or ISBN
+    <input class="form-control mt-1" type="search" name="q" maxlength="100" value="{{.Filter.Q}}">
+  </label>
+  <label class="col-sm-6 col-lg-3">Category
+    <select class="form-select mt-1" name="category">
+      <option value="">All categories</option>
+      {{range .Categories}}<option value="{{.ID}}" {{if eq .ID $.Filter.Category}}selected{{end}}>{{.Name}}</option>{{end}}
+    </select>
+  </label>
+  <label class="col-sm-6 col-lg-2">Sort by
+    <select class="form-select mt-1" name="sort"><option value="title">Title A–Z</option><option value="newest" {{if eq .Filter.Sort "newest"}}selected{{end}}>Newest</option></select>
+  </label>
+  <div class="col-lg-3 d-flex align-items-center gap-3">
+    <label><input class="form-check-input" name="available" type="checkbox" value="true" {{if .Filter.Available}}checked{{end}}> Available only</label>
+    <button class="btn btn-primary flex-grow-1 py-2">Search</button>
+  </div>
+</form>
+<p class="text-body-secondary border-bottom pb-3">{{.Books.Total}} {{if eq .Books.Total 1}}book{{else}}books{{end}}{{if or .Filter.Q .Filter.Category .Filter.Available}} · <a href="?">Clear filters</a>{{end}}</p>
+{{end}}
+{{define "pager"}}
+<nav class="d-flex gap-3 mt-4" aria-label="Pagination">
+  {{if .Previous}}<a class="btn btn-outline-secondary py-2" href="{{.Previous}}">Previous page</a>{{end}}
+  {{if .Next}}<a class="btn btn-outline-primary py-2" href="{{.Next}}">Next page</a>{{end}}
+</nav>
+{{end}}
+{{define "byline"}}{{range $i,$a:=.}}{{if $i}}, {{end}}{{$a.Name}}{{end}}{{end}}
+{{define "catalog"}}
+<main class="container py-5">
+  <div class="d-flex align-items-center justify-content-between gap-3 mb-4">
+    <h1>Book catalog</h1>{{if eq .User.Role "admin"}}<a href="/admin/books">Manage books</a>{{end}}
+  </div>
+  {{template "filters" .}}
+  <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-4">
+    {{range .Books.Items}}
+    <article class="col text-break position-relative">
+      <div class="bg-body-tertiary text-center py-3 mb-3 rounded">
+        {{if .Cover}}<img class="object-fit-contain mw-100 shadow-sm" width="138" height="204" loading="lazy" src="{{.Cover}}" alt="">
+        {{else}}<svg width="138" height="204" class="mw-100 text-secondary" viewBox="0 0 138 204" aria-hidden="true"><rect x="2" y="2" width="134" height="200" rx="4" fill="currentColor"/><path d="M14 2v200M28 36h90M28 44h62M28 170h40" stroke="white" stroke-width="2" fill="none"/></svg>{{end}}
+      </div>
+      <h2 class="h5"><a class="stretched-link link-body-emphasis text-decoration-none" href="/books/{{.ID}}">{{.Title}}</a></h2>
+      <p class="mb-1">{{template "byline" .Authors}}</p>
+      {{if .Available}}<span class="text-success-emphasis">{{.Available}} of {{.Total}} available</span>{{else}}<span class="text-body-secondary">All copies on loan</span>{{end}}
+    </article>
+    {{else}}<p class="w-100">No books found. Try another title or <a href="/books">browse all books</a>.</p>{{end}}
+  </div>
+  {{template "pager" .}}
+</main>
+{{end}}

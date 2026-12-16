@@ -1,0 +1,15 @@
+CREATE TABLE reviews (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  book_id BIGINT UNSIGNED NOT NULL,
+  rating TINYINT UNSIGNED NOT NULL,
+  body TEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_reviews_user_book (user_id, book_id),
+  KEY idx_reviews_book (book_id),
+  CONSTRAINT chk_reviews_rating CHECK (rating BETWEEN 1 AND 5),
+  CONSTRAINT fk_reviews_user FOREIGN KEY (user_id) REFERENCES users (id),
+  CONSTRAINT fk_reviews_book FOREIGN KEY (book_id) REFERENCES books (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

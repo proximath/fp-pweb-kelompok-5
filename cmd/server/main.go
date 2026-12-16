@@ -1,0 +1,46 @@
+package main
+
+import (
+	"github.com/proximath/fp-pweb-kelompok-5/internal/auth"
+	"github.com/proximath/fp-pweb-kelompok-5/internal/books"
+	"github.com/proximath/fp-pweb-kelompok-5/internal/database"
+	"github.com/proximath/fp-pweb-kelompok-5/internal/gramedia"
+	"github.com/proximath/fp-pweb-kelompok-5/internal/httpx"
+	"github.com/proximath/fp-pweb-kelompok-5/internal/reviews"
+	"log"
+	"net/http"
+	"os"
+	"strconv"
+	"time"
+)
+
+func main() {
+	db := database.Connect()
+	defer db.Close()
+	mux := http.NewServeMux()
+	sessions := auth.New(db, []byte(os.Getenv("JWT_SECRET")))
+	if limit := os.Getenv("SIGNUP_LIMIT"); limit != "" {
+		n, e := strconv.Atoi(limit)
+		if e != nil || n < 1 {
+			log.Fatal("Invalid SIGNUP_LIMIT")
+		}
+		sessions.SignupLimit = n
+	}
+	sessions.RegisterRoutes(mux)
+	catalog := &books.Service{DB: db, Auth: sessions, Store: gramedia.New()}
+	if err := db.QueryRow(`SELECT COUNT(IF(table_name IN ('loans','reviews'),1,NULL))=2,COUNT(IF(table_name='reading_list_items',1,NULL))>0 FROM information_schema.tables WHERE table_schema=DATABASE()`).Scan(&catalog.HasReviews, &catalog.HasReadingList); err != nil {
+		log.Fatal("Cannot read schema")
+	}
+	ratings := &reviews.Service{DB: db, Auth: sessions}
+	ratings.RegisterRoutes(mux)
+	catalog.RegisterRoutes(mux)
+	catalog.RegisterPages(mux, preview(), ratings)
+	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
+	addr := os.Getenv("HTTP_ADDR")
+	if addr == "" {
+		addr = "127.0.0.1:8080"
+	}
+	server := http.Server{Addr: addr, Handler: httpx.Headers(mux), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
+	log.Print("Listening on ", addr)
+	log.Fatal(server.ListenAndServe())
+}
