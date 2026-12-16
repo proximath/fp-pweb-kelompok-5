@@ -11,7 +11,7 @@ import (
 )
 
 func main() {
-	withDemo := flag.Bool("demo", false, "add sample books and eligible demo reviews")
+	withDemo := flag.Bool("demo", false, "add sample books, demo members with loans and reading lists, and eligible demo reviews")
 	flag.Parse()
 	db := database.Connect()
 	defer db.Close()
@@ -39,5 +39,17 @@ func main() {
 			log.Fatal("Could not seed sample books. Check migrations.")
 		}
 		log.Print("Demo catalog ready.")
+		demoPass := os.Getenv("DEMO_PASSWORD")
+		if len(demoPass) < 8 || len(demoPass) > 72 {
+			log.Print("Set DEMO_PASSWORD (8–72 bytes) to add demo members, loans and reading lists.")
+			return
+		}
+		if err := members(db, demoPass); err != nil {
+			log.Fatal("Could not seed demo members. Check migrations.")
+		}
+		if err := demo(db); err != nil {
+			log.Fatal("Could not seed demo reviews. Check migrations.")
+		}
+		log.Print("Demo members, loans and reading lists ready.")
 	}
 }
