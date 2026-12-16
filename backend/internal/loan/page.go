@@ -3,6 +3,8 @@ package loan
 import (
 	"fmt"
 	"net/http"
+	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/auth"
@@ -21,6 +23,10 @@ func (l Loan) DueLabel() string {
 	default:
 		return fmt.Sprintf("Due in %d days", l.DueIn)
 	}
+}
+
+func (l Loan) LateLabel() string {
+	return Days(l.DaysOverdue) + " late"
 }
 
 func (l Loan) DaysLate() int {
@@ -45,7 +51,89 @@ type MyLoansView struct {
 	PenaltyPerDay int
 }
 
+type FilterLinks struct {
+	All, Borrowed, Returned, Overdue string
+}
+
+type AdminLoansView struct {
+	Loans          []Loan
+	Total          int
+	Status         string
+	Overdue        bool
+	Query          string
+	Links          FilterLinks
+	Previous, Next string
+	PenaltyPerDay  int
+}
+
+func filterLink(query, status string, overdue bool, page int) string {
+	v := url.Values{}
+	if query != "" {
+		v.Set("q", query)
+	}
+	if status != "" {
+		v.Set("status", status)
+	}
+	if overdue {
+		v.Set("overdue", "true")
+	}
+	if page > 1 {
+		v.Set("page", strconv.Itoa(page))
+	}
+	if len(v) == 0 {
+		return "/admin/loans"
+	}
+	return "/admin/loans?" + v.Encode()
+}
+
+func adminLoans(result LoanPage, query, status string, overdue bool) AdminLoansView {
+	v := AdminLoansView{
+		Loans:         result.Items,
+		Total:         result.Total,
+		Status:        status,
+		Overdue:       overdue,
+		Query:         query,
+		PenaltyPerDay: PenaltyPerDay,
+		Links: FilterLinks{
+			All:      filterLink(query, "", false, 1),
+			Borrowed: filterLink(query, "borrowed", overdue, 1),
+			Returned: filterLink(query, "returned", false, 1),
+			Overdue:  filterLink(query, "borrowed", true, 1),
+		},
+	}
+	if overdue {
+		v.Links.Overdue = filterLink(query, status, false, 1)
+	}
+	if result.Page > 1 {
+		v.Previous = filterLink(query, status, overdue, result.Page-1)
+	}
+	if result.Page*result.PerPage < result.Total {
+		v.Next = filterLink(query, status, overdue, result.Page+1)
+	}
+	return v
+}
+
 func (s *Service) RegisterPages(m *http.ServeMux, renderer *web.Renderer) {
+	m.Handle("GET /admin/loans", s.Auth.AdminPage(httpx.Handler(func(w http.ResponseWriter, r *http.Request) error {
+		viewer := auth.Current(r.Context())
+		page, err := httpx.Page(r)
+		if err != nil {
+			return err
+		}
+		q := r.URL.Query()
+		result, err := s.List(r.Context(), q.Get("status"), q.Get("overdue"), q.Get("q"), page)
+		if err != nil {
+			return err
+		}
+		renderer.Render(w, http.StatusOK, "admin_loans", web.Page{
+			Title:  "Loans",
+			Active: "admin",
+			Viewer: &web.Viewer{Name: viewer.Name, Role: viewer.Role},
+			Data:   adminLoans(result, q.Get("q"), q.Get("status"), q.Get("overdue") == "true"),
+		})
+		return nil
+	})))
+
 	m.Handle("GET /loans", s.Auth.Page(httpx.Handler(func(w http.ResponseWriter, r *http.Request) error {
 		viewer := auth.Current(r.Context())
 		loans, err := s.Mine(r.Context(), viewer.ID, "")

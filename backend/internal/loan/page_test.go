@@ -153,3 +153,54 @@ func TestMyLoansSummary(t *testing.T) {
 		})
 	}
 }
+
+func TestAdminLoansPage(t *testing.T) {
+	f := setupPages(t)
+	ayu := uint64(1)
+	addLoan(t, f.db, ayu, addBook(t, f.db, "Bumi Manusia", 1), -2)
+	addLoan(t, f.db, addUser(t, f.db, "budi"), addBook(t, f.db, "Sapiens", 1), 3)
+
+	testdb.Check(t, f.call(f.member, "GET", "/admin/loans", ""), 403)
+	testdb.Exec(t, f.db, `UPDATE users SET role = 'admin' WHERE id = ?`, ayu)
+
+	body := f.call(f.member, "GET", "/admin/loans", "").Body.String()
+	for _, want := range []string{"Bumi Manusia", "Sapiens", "2 days late", "Due in 3 days", `data-name="budi"`, "2 loans", "/static/js/loans.js"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("all loans: missing %q", want)
+		}
+	}
+
+	body = f.call(f.member, "GET", "/admin/loans?overdue=true&q=bumi", "").Body.String()
+	if !strings.Contains(body, "Bumi Manusia") || strings.Contains(body, "Sapiens") || !strings.Contains(body, `aria-pressed="true"`) {
+		t.Error("overdue filter with search is wrong")
+	}
+	if !strings.Contains(body, `href="/admin/loans?q=bumi"`) {
+		t.Error("turning overdue off should keep the search")
+	}
+
+	body = f.call(f.member, "GET", "/admin/loans?status=returned", "").Body.String()
+	if !strings.Contains(body, "No loans found") {
+		t.Error("empty state missing")
+	}
+	testdb.Check(t, f.call(f.member, "GET", "/admin/loans?status=lost", ""), 400)
+}
+
+func TestFilterLinks(t *testing.T) {
+	v := adminLoans(LoanPage{Page: 2, PerPage: 10, Total: 35}, "a b", "", false)
+	want := FilterLinks{
+		All:      "/admin/loans?q=a+b",
+		Borrowed: "/admin/loans?q=a+b&status=borrowed",
+		Returned: "/admin/loans?q=a+b&status=returned",
+		Overdue:  "/admin/loans?overdue=true&q=a+b&status=borrowed",
+	}
+	if v.Links != want {
+		t.Errorf("links = %+v", v.Links)
+	}
+	if v.Previous != "/admin/loans?q=a+b" || v.Next != "/admin/loans?page=3&q=a+b" {
+		t.Errorf("pager = %q, %q", v.Previous, v.Next)
+	}
+	on := adminLoans(LoanPage{Page: 1, PerPage: 10}, "", "borrowed", true)
+	if on.Links.Overdue != "/admin/loans?status=borrowed" || on.Links.Borrowed != "/admin/loans?overdue=true&status=borrowed" || on.Links.Returned != "/admin/loans?status=returned" {
+		t.Errorf("overdue on: %+v", on.Links)
+	}
+}
