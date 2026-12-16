@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Libra">
+  <rect width="32" height="32" rx="9" fill="#141414"/>
+  <g transform="translate(5 5) scale(0.9167)">
+    <path d="M12 5.5V19.5M8 19.5H16M5 7.5H19M5 7.5L2.6 13M5 7.5L7.4 13M19 7.5L16.6 13M19 7.5L21.4 13" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M2 13H8C8 14.66 6.66 16 5 16C3.34 16 2 14.66 2 13Z" fill="#FFFFFF"/>
+    <path d="M16 13H22C22 14.66 20.66 16 19 16C17.34 16 16 14.66 16 13Z" fill="#FFFFFF"/>
+    <circle cx="12" cy="4.2" r="1.5" fill="#FFFFFF"/>
+  </g>
+</svg>
