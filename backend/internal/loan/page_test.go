@@ -24,6 +24,7 @@ func setupPages(t *testing.T) pageFixture {
 	t.Helper()
 	db := testDB(t)
 	testdb.Apply(t, db, "000004_reviews", "up")
+	testdb.Apply(t, db, "000005_reading_list", "up")
 	renderer, err := web.NewRenderer(os.DirFS("../../../frontend/templates"))
 	if err != nil {
 		t.Fatalf("templates: %v", err)
@@ -34,7 +35,7 @@ func setupPages(t *testing.T) pageFixture {
 	lending := &Service{DB: db, Auth: sessions}
 	lending.RegisterRoutes(mux)
 	lending.RegisterPages(mux, renderer)
-	catalog := &books.Service{DB: db, Auth: sessions, Borrow: lending.Check, HasReviews: true}
+	catalog := &books.Service{DB: db, Auth: sessions, Borrow: lending.Check, HasReviews: true, HasReadingList: true}
 	catalog.RegisterPages(mux, renderer, &reviews.Service{DB: db, Auth: sessions})
 	f := pageFixture{apiFixture: apiFixture{db: db, mux: mux}}
 	f.member = f.signUp(t, "ayu")
@@ -72,6 +73,14 @@ func TestBorrowBox(t *testing.T) {
 	body = f.call(budi, "GET", page, "").Body.String()
 	if !strings.Contains(body, "Borrowing is paused until 22 Dec 2099.") {
 		t.Error("paused: reason missing")
+	}
+	if !strings.Contains(body, `data-reading data-current=""`) {
+		t.Error("reading list control missing")
+	}
+	testdb.Exec(t, f.db, `INSERT INTO reading_list_items (user_id, book_id, status) VALUES (2, ?, 'reading')`, book)
+	body = f.call(budi, "GET", page, "").Body.String()
+	if !strings.Contains(body, `data-reading data-current="reading"`) {
+		t.Error("reading list status not passed to the page")
 	}
 }
 

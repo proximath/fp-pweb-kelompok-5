@@ -22,6 +22,16 @@
     <p class="small text-danger-emphasis mb-3">{{.Reason}}</p>
     <button class="btn btn-lg w-100 btn-light" type="button" disabled>Borrow this book</button>
     {{end}}
+    <div class="border-top mt-3 pt-3">
+      <label class="form-label small mb-1" for="reading-status">Reading list</label>
+      <select class="form-select" id="reading-status" data-reading data-current="{{with $book.Me.Status}}{{.}}{{end}}">
+        <option value="">Not on my list</option>
+        <option value="want_to_read">Want to read</option>
+        <option value="reading">Reading</option>
+        <option value="read">Read</option>
+      </select>
+      <p class="small mt-2 mb-0" role="status" data-reading-note></p>
+    </div>
   </div>
 </section>
 {{end}}{{end}}
