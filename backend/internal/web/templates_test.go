@@ -47,6 +47,26 @@ func TestProjectTemplates(t *testing.T) {
 	}
 }
 
+func TestProjectLayoutHidesNavbar(t *testing.T) {
+	r, err := NewRenderer(os.DirFS("../../../frontend/templates"))
+	if err != nil {
+		t.Fatalf("NewRenderer: %v", err)
+	}
+	rec := httptest.NewRecorder()
+
+	r.Render(rec, http.StatusNotFound, "not_found", Page{HideNavbar: true, Viewer: &Viewer{Name: "Ayu", Role: "member"}})
+
+	body := rec.Body.String()
+	for _, s := range []string{"<nav", "libra-nav-wrap"} {
+		if strings.Contains(body, s) {
+			t.Errorf("body should not contain %q", s)
+		}
+	}
+	if !strings.Contains(body, "Page not found") {
+		t.Error("page content missing")
+	}
+}
+
 func TestProjectNavbarMarksActivePage(t *testing.T) {
 	r, err := NewRenderer(os.DirFS("../../../frontend/templates"))
 	if err != nil {

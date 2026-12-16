@@ -13,7 +13,7 @@
 </head>
 <body>
   <a class="visually-hidden-focusable libra-skip" href="#main">Skip to content</a>
-  {{template "navbar" .}}
+  {{if not .HideNavbar}}{{template "navbar" .}}{{end}}
   <main class="container libra-main" id="main">
     {{template "content" .}}
   </main>

@@ -21,10 +21,11 @@ func (v Viewer) IsAdmin() bool {
 }
 
 type Page struct {
-	Title  string
-	Active string
-	Viewer *Viewer
-	Data   any
+	Title      string
+	Active     string
+	HideNavbar bool
+	Viewer     *Viewer
+	Data       any
 }
 
 type Renderer struct {
