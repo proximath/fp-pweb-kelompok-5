@@ -154,6 +154,10 @@ h1, h2, h3, h4, h5, h6,
   box-shadow: 0 12px 32px rgba(20, 20, 20, 0.08);
 }
 
+.dropdown-menu.show {
+  animation: libra-pop 0.16s ease-out;
+}
+
 .dropdown-item {
   border-radius: 10px;
   padding: 8px 12px;
@@ -444,5 +448,59 @@ h1, h2, h3, h4, h5, h6,
   from {
     opacity: 0;
     transform: translateY(12px);
+  }
+}
+
+.btn,
+.nav-link,
+.form-control,
+.form-select,
+.form-check-input,
+.dropdown-item,
+.card,
+a {
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.btn-cta:not(:disabled):hover,
+.btn-primary:not(:disabled):hover {
+  box-shadow: 0 6px 16px rgba(20, 20, 20, 0.14);
+}
+
+article:has(.stretched-link) > .bg-body-tertiary {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+article:has(.stretched-link):hover > .bg-body-tertiary {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(20, 20, 20, 0.1);
+}
+
+[data-item].card:hover,
+.libra-table tbody tr:hover {
+  background-color: #fafaf9;
+}
+
+[data-item].card:hover {
+  border-color: #d4d4d4;
+}
+
+@keyframes libra-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
