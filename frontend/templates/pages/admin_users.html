@@ -1,0 +1,85 @@
+{{define "content"}}{{with .Data}}
+<h1 class="mb-1">Users</h1>
+<p class="text-secondary mb-4">Change a role or deactivate an account.</p>
+
+<div class="alert alert-warning" role="alert" id="users-message" hidden>
+  <strong class="d-block" data-message-title></strong>
+  <span data-message-text></span>
+</div>
+
+<form class="row g-3 mb-4" method="get" role="search">
+  <div class="col-md">
+    <label class="visually-hidden" for="q">Search name or email</label>
+    <input class="form-control" id="q" type="search" name="q" maxlength="100" placeholder="Search name or email" value="{{.Query}}">
+  </div>
+  <div class="col-sm-6 col-md-3">
+    <label class="visually-hidden" for="role">Role</label>
+    <select class="form-select" id="role" name="role">
+      <option value="">All roles</option>
+      <option value="admin"{{if eq .Role "admin"}} selected{{end}}>Admin</option>
+      <option value="member"{{if eq .Role "member"}} selected{{end}}>Member</option>
+    </select>
+  </div>
+  <div class="col-sm-6 col-md-auto">
+    <button class="btn btn-outline-dark w-100" type="submit">Search</button>
+  </div>
+</form>
+
+{{if .Rows}}
+<div class="card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 libra-table">
+      <thead>
+        <tr>
+          <th scope="col">User</th>
+          <th scope="col">Role</th>
+          <th scope="col">Status</th>
+          <th scope="col">On loan</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Rows}}
+        <tr data-user="{{.ID}}" data-name="{{.Name}}">
+          <td>
+            <div class="fw-semibold">{{.Name}}{{if .You}} (you){{end}}</div>
+            <div class="text-secondary small">{{.Email}}</div>
+          </td>
+          <td>
+            {{if .You}}{{if eq .Role "admin"}}Admin{{else}}Member{{end}}{{else}}
+            <label class="visually-hidden" for="role-{{.ID}}">Role of {{.Name}}</label>
+            <select class="form-select libra-role" id="role-{{.ID}}" data-role-select data-current="{{.Role}}">
+              <option value="admin"{{if eq .Role "admin"}} selected{{end}}>Admin</option>
+              <option value="member"{{if eq .Role "member"}} selected{{end}}>Member</option>
+            </select>
+            {{end}}
+          </td>
+          <td>
+            {{if not .Active}}<span class="badge border text-body">Deactivated</span>
+            {{else if .PausedUntil}}<span class="badge bg-warning-subtle text-warning-emphasis">Paused until {{.PausedUntil}}</span>
+            {{else}}<span class="badge bg-success-subtle text-success-emphasis">Active</span>{{end}}
+          </td>
+          <td>{{.ActiveLoans}}</td>
+          <td class="text-end">
+            {{if and .Active (not .You)}}
+            <button class="btn btn-link text-danger fw-semibold text-decoration-none" type="button" data-deactivate data-busy-label="Deactivating…">Deactivate</button>
+            {{else}}<span class="text-secondary" aria-hidden="true">—</span>{{end}}
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="text-secondary small mt-3">{{.Total}} {{if eq .Total 1}}user{{else}}users{{end}}</p>
+{{template "pager" .}}
+{{else}}
+<div class="libra-empty">
+  <h2 class="h4">No users found</h2>
+  <p class="text-secondary">Try another name, email or role.</p>
+  <a class="btn btn-outline-dark" href="/admin/users">Clear search</a>
+</div>
+{{end}}
+{{end}}{{end}}
+
+{{define "scripts"}}<script src="/static/js/admin-users.js"></script>{{end}}

@@ -1,0 +1,67 @@
+{{define "content"}}{{with .Data}}
+<h1 class="mb-1">Profile</h1>
+<p class="text-secondary mb-4">Your details and password.</p>
+
+<div class="row g-4 align-items-start">
+  <section class="col-lg-6">
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h4">Your details</h2>
+        <p class="text-secondary small mb-4">
+          <span class="badge border text-body me-2">{{if eq .User.Role "admin"}}Admin{{else}}Member{{end}}</span>Joined {{.Joined}}
+        </p>
+        <form id="profile-form" novalidate>
+          <div class="alert alert-danger" role="alert" data-form-error hidden></div>
+          <div class="mb-3">
+            <label class="form-label" for="name">Full name</label>
+            <input class="form-control" id="name" name="name" autocomplete="name" maxlength="100" required value="{{.User.Name}}">
+            <div class="invalid-feedback" id="name-error" data-error-for="name"></div>
+          </div>
+          <div class="mb-4">
+            <label class="form-label" for="email">Email</label>
+            <input class="form-control" id="email" name="email" type="email" autocomplete="email" maxlength="255" required value="{{.User.Email}}">
+            <div class="invalid-feedback" id="email-error" data-error-for="email"></div>
+          </div>
+          <div class="d-flex align-items-center gap-3">
+            <button class="btn btn-cta btn-lg" type="submit" data-busy-label="Saving…">Save changes</button>
+            <span class="text-success fw-semibold" role="status" data-form-done></span>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="col-lg-6">
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h4 mb-4">Change password</h2>
+        <form id="password-form" novalidate>
+          <div class="alert alert-danger" role="alert" data-form-error hidden></div>
+          <div class="mb-3">
+            <label class="form-label" for="current_password">Current password</label>
+            <input class="form-control" id="current_password" name="current_password" type="password" autocomplete="current-password" required>
+            <div class="invalid-feedback" id="current_password-error" data-error-for="current_password"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="new_password">New password</label>
+            <input class="form-control" id="new_password" name="new_password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="new_password-hint">
+            <div class="form-text" id="new_password-hint">At least 8 characters.</div>
+            <div class="invalid-feedback" id="new_password-error" data-error-for="new_password"></div>
+          </div>
+          <div class="mb-4">
+            <label class="form-label" for="confirm_password">Confirm new password</label>
+            <input class="form-control" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" placeholder="Repeat the new password" required>
+            <div class="invalid-feedback" id="confirm_password-error" data-error-for="confirm_password"></div>
+          </div>
+          <div class="d-flex align-items-center gap-3">
+            <button class="btn btn-cta btn-lg" type="submit" data-busy-label="Updating…">Update password</button>
+            <span class="text-success fw-semibold" role="status" data-form-done></span>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+</div>
+{{end}}{{end}}
+
+{{define "scripts"}}<script src="/static/js/profile.js"></script>{{end}}

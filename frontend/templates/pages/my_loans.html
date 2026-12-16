@@ -1,0 +1,90 @@
+{{define "content"}}{{with .Data}}
+<h1 class="mb-1">My loans</h1>
+<p class="text-secondary mb-4">Up to {{.Max}} books at a time. Each loan lasts 7 days.</p>
+
+<div class="alert alert-success" role="status" id="loan-message" data-penalty-per-day="{{.PenaltyPerDay}}" hidden>
+  <strong class="d-block" data-message-title></strong>
+  <span data-message-text></span>
+</div>
+
+{{with .Notice}}
+<div class="alert alert-danger" role="alert">
+  <strong class="d-block">{{.Title}}</strong>
+  {{.Text}}
+</div>
+{{end}}
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <p class="text-secondary small mb-1">Borrowing now</p>
+      <p class="h4 mb-2">{{len .Active}} of {{.Max}}</p>
+      <div class="libra-meter" aria-hidden="true">{{range .Bars}}<span{{if .}} class="on"{{end}}></span>{{end}}</div>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <p class="text-secondary small mb-1">Overdue</p>
+      <p class="h4 mb-0{{if .OverdueCount}} text-danger{{end}}">{{if .OverdueCount}}{{.OverdueCount}} {{if eq .OverdueCount 1}}book{{else}}books{{end}}{{else}}None{{end}}</p>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <p class="text-secondary small mb-1">Can borrow again</p>
+      <p class="h4 mb-0{{if .CanBorrowNow}} text-success{{else}} text-danger{{end}}">{{.CanBorrow}}</p>
+    </div></div>
+  </div>
+</div>
+
+<nav class="nav nav-underline mb-4" aria-label="Loans">
+  <a class="nav-link{{if not .History}} active{{end}}" href="/loans"{{if not .History}} aria-current="page"{{end}}>Active <span class="badge rounded-pill text-bg-light border">{{len .Active}}</span></a>
+  <a class="nav-link{{if .History}} active{{end}}" href="/loans?tab=history"{{if .History}} aria-current="page"{{end}}>History <span class="badge rounded-pill text-bg-light border">{{len .Returned}}</span></a>
+</nav>
+
+{{if not .History}}
+  {{range .Active}}
+  <article class="card mb-3{{if .Overdue}} border-danger{{end}}">
+    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+      {{if .Book.Cover}}<img class="libra-thumb" src="{{.Book.Cover}}" alt="" width="48" height="64">{{else}}<span class="libra-thumb" aria-hidden="true"></span>{{end}}
+      <div class="flex-grow-1 me-auto">
+        <h2 class="h5 mb-0"><a class="link-body-emphasis text-decoration-none" href="/books/{{.Book.ID}}">{{.Book.Title}}</a></h2>
+      </div>
+      <dl class="d-flex gap-4 mb-0 small">
+        <div><dt class="text-secondary text-uppercase fw-semibold">Borrowed</dt><dd class="mb-0">{{.BorrowedAt.Format "2 Jan 2006"}}</dd></div>
+        <div><dt class="text-secondary text-uppercase fw-semibold">Due</dt><dd class="mb-0{{if .Overdue}} text-danger{{end}}">{{.Due.Format "2 Jan 2006"}}</dd></div>
+      </dl>
+      <span class="badge {{if .Overdue}}bg-danger-subtle text-danger-emphasis{{else if le .DueIn 1}}bg-warning-subtle text-warning-emphasis{{else}}bg-primary-subtle text-primary-emphasis{{end}}">{{.DueLabel}}</span>
+      <button class="btn {{if .Overdue}}btn-cta{{else}}btn-outline-dark{{end}}" type="button" data-return="{{.ID}}" data-title="{{.Book.Title}}" data-busy-label="Returning…">Return</button>
+    </div>
+  </article>
+  {{else}}
+  <div class="libra-empty">
+    <h2 class="h4">No books on loan</h2>
+    <p class="text-secondary">Find something to read in the catalog.</p>
+    <a class="btn btn-cta" href="/books">Browse the catalog</a>
+  </div>
+  {{end}}
+{{else}}
+  {{if .Returned}}
+  <div class="card">
+    <ul class="list-group list-group-flush">
+      {{range .Returned}}
+      <li class="list-group-item d-flex flex-wrap align-items-center gap-3 py-3">
+        <a class="fw-semibold link-body-emphasis text-decoration-none" href="/books/{{.Book.ID}}">{{.Book.Title}}</a>
+        <span class="text-secondary small me-auto">Returned {{.ReturnedAt.Format "2 Jan 2006"}} · {{if .DaysLate}}{{if eq .DaysLate 1}}1 day{{else}}{{.DaysLate}} days{{end}} late{{else}}on time{{end}}</span>
+        {{if .PenaltyDays}}<span class="badge bg-warning-subtle text-warning-emphasis">+{{.PenaltyDays}} days paused</span>{{end}}
+        <a class="fw-semibold text-decoration-none" href="/books/{{.Book.ID}}#reviews">Review this book</a>
+      </li>
+      {{end}}
+    </ul>
+  </div>
+  {{else}}
+  <div class="libra-empty">
+    <h2 class="h4">No returned books yet</h2>
+    <p class="text-secondary">Books you return show up here.</p>
+  </div>
+  {{end}}
+{{end}}
+{{end}}{{end}}
+
+{{define "scripts"}}<script src="/static/js/loans.js"></script>{{end}}

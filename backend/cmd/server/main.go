@@ -6,7 +6,10 @@ import (
 	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/database"
 	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/gramedia"
 	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/httpx"
+	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/loan"
+	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/readinglist"
 	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/reviews"
+	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/user"
 	"log"
 	"net/http"
 	"os"
@@ -27,18 +30,29 @@ func main() {
 		sessions.SignupLimit = n
 	}
 	sessions.RegisterRoutes(mux)
-	catalog := &books.Service{DB: db, Auth: sessions, Store: gramedia.New()}
+	store := gramedia.New()
+	catalog := &books.Service{DB: db, Auth: sessions, Store: store}
 	if err := db.QueryRow(`SELECT COUNT(IF(table_name IN ('loans','reviews'),1,NULL))=2,COUNT(IF(table_name='reading_list_items',1,NULL))>0 FROM information_schema.tables WHERE table_schema=DATABASE()`).Scan(&catalog.HasReviews, &catalog.HasReadingList); err != nil {
 		log.Fatal("Cannot read schema")
 	}
 	ratings := &reviews.Service{DB: db, Auth: sessions}
 	ratings.RegisterRoutes(mux)
 	catalog.RegisterRoutes(mux)
+	people := &user.Service{DB: db, Auth: sessions}
+	people.RegisterRoutes(mux)
+	lending := &loan.Service{DB: db, Auth: sessions}
+	lending.RegisterRoutes(mux)
+	catalog.Borrow = lending.Check
+	shelf := &readinglist.Service{DB: db, Auth: sessions, Store: store}
+	shelf.RegisterRoutes(mux)
 	renderer, err := registerFrontend(mux, os.DirFS("frontend"))
 	if err != nil {
 		log.Fatal(err)
 	}
 	catalog.RegisterPages(mux, renderer, ratings)
+	people.RegisterPages(mux, renderer)
+	lending.RegisterPages(mux, renderer)
+	shelf.RegisterPages(mux, renderer)
 	addr := os.Getenv("HTTP_ADDR")
 	if addr == "" {
 		addr = "127.0.0.1:8080"
