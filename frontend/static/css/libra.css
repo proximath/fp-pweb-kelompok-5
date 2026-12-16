@@ -18,7 +18,7 @@
   --bs-body-font-family: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
   --bs-body-color: var(--libra-ink);
   --bs-body-color-rgb: 20, 20, 20;
-  --bs-body-bg: var(--libra-bg);
+  --bs-body-bg: var(--libra-surface);
   --bs-secondary-color: var(--libra-muted);
   --bs-emphasis-color: var(--libra-ink);
   --bs-border-width: 1.5px;
@@ -41,6 +41,10 @@
   --bs-success-border-subtle: #bfe9cb;
   --bs-form-invalid-color: var(--libra-danger);
   --bs-form-invalid-border-color: var(--libra-danger);
+}
+
+body {
+  background-color: var(--libra-bg);
 }
 
 h1, h2, h3, h4, h5, h6,
