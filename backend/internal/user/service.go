@@ -3,9 +3,12 @@ package user
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/mail"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/auth"
 	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/httpx"
@@ -106,4 +109,139 @@ func publicUser(u User) auth.User {
 		Blocked: u.BlockedUntil,
 		Created: u.CreatedAt,
 	}
+}
+
+const perPage = 10
+
+type ListedUser struct {
+	auth.User
+	ActiveLoans int `json:"active_loans"`
+}
+
+type UserPage struct {
+	Items   []ListedUser `json:"items"`
+	Page    int          `json:"page"`
+	PerPage int          `json:"per_page"`
+	Total   int          `json:"total"`
+}
+
+type Change struct {
+	Role     *string `json:"role"`
+	IsActive *bool   `json:"is_active"`
+}
+
+func validRole(role string) bool {
+	return role == "admin" || role == "member"
+}
+
+func (s *Service) List(ctx context.Context, query, role string, page int) (UserPage, error) {
+	query = strings.TrimSpace(query)
+	fields := map[string]string{}
+	if utf8.RuneCountInString(query) > 100 {
+		fields["q"] = "Use up to 100 characters."
+	}
+	if role != "" && !validRole(role) {
+		fields["role"] = "Choose admin or member."
+	}
+	if len(fields) > 0 {
+		return UserPage{}, httpx.Invalid(fields)
+	}
+
+	items, total, err := NewRepository(s.DB).List(ctx, ListFilter{
+		Query:  query,
+		Role:   role,
+		Limit:  perPage,
+		Offset: (page - 1) * perPage,
+	})
+	if err != nil {
+		return UserPage{}, err
+	}
+
+	result := UserPage{Items: make([]ListedUser, 0, len(items)), Page: page, PerPage: perPage, Total: total}
+	for _, it := range items {
+		result.Items = append(result.Items, ListedUser{User: publicUser(it.User), ActiveLoans: it.ActiveLoans})
+	}
+	return result, nil
+}
+
+func (s *Service) Update(ctx context.Context, actor auth.User, id uint64, c Change, ip string) (auth.User, error) {
+	if c.Role == nil && c.IsActive == nil {
+		return auth.User{}, httpx.Err(400, "Send a role or an active status to change.")
+	}
+	if c.Role != nil && !validRole(*c.Role) {
+		return auth.User{}, httpx.Field("role", "Choose admin or member.")
+	}
+	if id == actor.ID {
+		return auth.User{}, httpx.Err(409, "You can't change your own role or status.")
+	}
+
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return auth.User{}, err
+	}
+	defer tx.Rollback()
+	repo := NewRepository(tx)
+
+	u, err := repo.LockByID(ctx, id)
+	if errors.Is(err, ErrNotFound) {
+		return auth.User{}, errUserMissing
+	}
+	if err != nil {
+		return auth.User{}, err
+	}
+
+	if c.IsActive != nil && !*c.IsActive && u.IsActive {
+		n, err := repo.ActiveLoanCount(ctx, id)
+		if err != nil {
+			return auth.User{}, err
+		}
+		if n > 0 {
+			return auth.User{}, httpx.Err(409, fmt.Sprintf("%s still has %s on loan. Deactivate after %s returned.", u.Name, books(n), itOrThey(n)))
+		}
+	}
+
+	if c.Role != nil && *c.Role != u.Role {
+		if err := repo.SetRole(ctx, id, *c.Role); err != nil {
+			return auth.User{}, err
+		}
+		detail, _ := json.Marshal(map[string]string{"from": u.Role, "to": *c.Role})
+		if err := repo.Audit(ctx, actor.ID, "role_change", id, ip, string(detail)); err != nil {
+			return auth.User{}, err
+		}
+	}
+
+	if c.IsActive != nil && *c.IsActive != u.IsActive {
+		if err := repo.SetActive(ctx, id, *c.IsActive); err != nil {
+			return auth.User{}, err
+		}
+		action := "activate"
+		if !*c.IsActive {
+			action = "deactivate"
+			if err := repo.RevokeRefreshTokens(ctx, id, ""); err != nil {
+				return auth.User{}, err
+			}
+		}
+		if err := repo.Audit(ctx, actor.ID, action, id, ip, ""); err != nil {
+			return auth.User{}, err
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return auth.User{}, err
+	}
+	return s.Profile(ctx, id)
+}
+
+func books(n int) string {
+	if n == 1 {
+		return "1 book"
+	}
+	return fmt.Sprintf("%d books", n)
+}
+
+func itOrThey(n int) string {
+	if n == 1 {
+		return "it is"
+	}
+	return "they are"
 }
