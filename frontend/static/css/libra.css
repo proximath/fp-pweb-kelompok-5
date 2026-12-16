@@ -79,7 +79,7 @@ h1, h2, h3, h4, h5, h6,
 .libra-nav {
   max-width: 1140px;
   margin: 0 auto;
-  padding: 8px 12px 8px 16px;
+  padding: 10px 16px 10px 20px;
   background: var(--libra-surface);
   border: 1.5px solid var(--libra-line);
   border-radius: 999px;
@@ -93,18 +93,50 @@ h1, h2, h3, h4, h5, h6,
   color: var(--libra-ink);
 }
 
+.libra-nav .navbar-brand {
+  margin-right: 24px;
+}
+
+.libra-nav .navbar-nav {
+  gap: 6px;
+}
+
 .libra-nav .nav-link,
 .libra-nav-text {
-  padding: 6px 14px;
+  padding: 8px 16px;
   border-radius: 999px;
   font-weight: 500;
   color: var(--libra-muted);
   text-decoration: none;
 }
 
+.libra-nav .navbar-nav .nav-link {
+  padding: 8px 16px;
+}
+
 .libra-nav .nav-link:hover,
 .libra-nav-text:hover {
   color: var(--libra-ink);
+  background: var(--libra-bg);
+}
+
+.libra-nav .dropdown-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.libra-nav .dropdown-toggle::after {
+  width: 12px;
+  height: 12px;
+  margin: 0;
+  border: 0;
+  background: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23666666' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") center / 12px no-repeat;
+  transition: transform 0.2s ease;
+}
+
+.libra-nav .dropdown-toggle.show::after {
+  transform: rotate(180deg);
 }
 
 .libra-nav .nav-link.active {
