@@ -4,65 +4,47 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"os"
 	"testing"
 
-	_ "github.com/go-sql-driver/mysql"
+	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/testdb"
 )
 
-func testTx(t *testing.T) *sql.Tx {
+func testDB(t *testing.T) *sql.DB {
 	t.Helper()
-	dsn := os.Getenv("LIBRA_TEST_DSN")
-	if dsn == "" {
-		t.Skip("LIBRA_TEST_DSN is not set")
-	}
-	db, err := sql.Open("mysql", dsn)
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
-	t.Cleanup(func() { db.Close() })
-	tx, err := db.BeginTx(context.Background(), nil)
-	if err != nil {
-		t.Fatalf("begin: %v", err)
-	}
-	t.Cleanup(func() { tx.Rollback() })
-	return tx
+	db := testdb.New(t, "000001_foundation")
+	testdb.Loans(t, db)
+	return db
 }
 
-func insertUser(t *testing.T, tx *sql.Tx, name, email, role string) int64 {
+func insertUser(t *testing.T, db *sql.DB, name, email, role string) uint64 {
 	t.Helper()
-	res, err := tx.Exec(`INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, 'hash', ?)`, name, email, role)
+	res, err := db.Exec(`INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, 'hash', ?)`, name, email, role)
 	if err != nil {
 		t.Fatalf("insert user: %v", err)
 	}
 	id, _ := res.LastInsertId()
-	return id
+	return uint64(id)
 }
 
-func insertLoan(t *testing.T, tx *sql.Tx, userID int64, status string) {
+func insertLoan(t *testing.T, db *sql.DB, userID uint64, status string) {
 	t.Helper()
-	res, err := tx.Exec(`INSERT INTO books (title, stock_total, stock_available) VALUES ('Book', 5, 5)`)
-	if err != nil {
-		t.Fatalf("insert book: %v", err)
-	}
-	bookID, _ := res.LastInsertId()
-	if _, err := tx.Exec(`INSERT INTO loans (user_id, book_id, due_date, status) VALUES (?, ?, CURDATE(), ?)`, userID, bookID, status); err != nil {
+	if _, err := db.Exec(`INSERT INTO loans (user_id, book_id, status) VALUES (?, 1, ?)`, userID, status); err != nil {
 		t.Fatalf("insert loan: %v", err)
 	}
 }
 
-func insertToken(t *testing.T, tx *sql.Tx, userID int64, hash string) {
+func insertToken(t *testing.T, db *sql.DB, userID uint64, hash string) {
 	t.Helper()
-	if _, err := tx.Exec(`INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES (?, ?, NOW() + INTERVAL 7 DAY)`, userID, hash); err != nil {
+	if _, err := db.Exec(`INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES (?, ?, NOW() + INTERVAL 7 DAY)`, userID, hash); err != nil {
 		t.Fatalf("insert token: %v", err)
 	}
 }
 
 func TestByID(t *testing.T) {
-	tx := testTx(t)
-	repo := NewRepository(tx)
+	db := testDB(t)
+	repo := NewRepository(db)
 	ctx := context.Background()
-	id := insertUser(t, tx, "Ayu Wulandari", "ayu@repo.test", "member")
+	id := insertUser(t, db, "Ayu Wulandari", "ayu@repo.test", "member")
 
 	u, err := repo.ByID(ctx, id)
 	if err != nil {
@@ -72,27 +54,22 @@ func TestByID(t *testing.T) {
 		t.Errorf("unexpected user: %+v", u)
 	}
 
-	if _, err := repo.ByID(ctx, id+1000000); !errors.Is(err, ErrNotFound) {
+	if _, err := repo.ByID(ctx, id+1000); !errors.Is(err, ErrNotFound) {
 		t.Errorf("missing user: err = %v, want ErrNotFound", err)
 	}
 
-	if _, err := tx.Exec(`UPDATE users SET deleted_at = NOW() WHERE id = ?`, id); err != nil {
-		t.Fatal(err)
-	}
+	testdb.Exec(t, db, `UPDATE users SET deleted_at = NOW() WHERE id = ?`, id)
 	if _, err := repo.ByID(ctx, id); !errors.Is(err, ErrNotFound) {
 		t.Errorf("deleted user: err = %v, want ErrNotFound", err)
 	}
 }
 
 func TestByIDReadsBlockedUntil(t *testing.T) {
-	tx := testTx(t)
-	repo := NewRepository(tx)
-	id := insertUser(t, tx, "Budi", "budi@repo.test", "member")
-	if _, err := tx.Exec(`UPDATE users SET blocked_until = '2026-12-22 16:00:00' WHERE id = ?`, id); err != nil {
-		t.Fatal(err)
-	}
+	db := testDB(t)
+	id := insertUser(t, db, "Budi", "budi@repo.test", "member")
+	testdb.Exec(t, db, `UPDATE users SET blocked_until = '2026-12-22 16:00:00' WHERE id = ?`, id)
 
-	u, err := repo.ByID(context.Background(), id)
+	u, err := NewRepository(db).ByID(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ByID: %v", err)
 	}
@@ -101,12 +78,30 @@ func TestByIDReadsBlockedUntil(t *testing.T) {
 	}
 }
 
+func TestLockByID(t *testing.T) {
+	db := testDB(t)
+	id := insertUser(t, db, "Ayu", "ayu@repo.test", "member")
+	tx, err := db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+
+	u, err := NewRepository(tx).LockByID(context.Background(), id)
+	if err != nil || u.ID != id {
+		t.Fatalf("LockByID: %+v, %v", u, err)
+	}
+	if _, err := NewRepository(tx).LockByID(context.Background(), id+1000); !errors.Is(err, ErrNotFound) {
+		t.Errorf("missing user: err = %v, want ErrNotFound", err)
+	}
+}
+
 func TestUpdateProfile(t *testing.T) {
-	tx := testTx(t)
-	repo := NewRepository(tx)
+	db := testDB(t)
+	repo := NewRepository(db)
 	ctx := context.Background()
-	id := insertUser(t, tx, "Ayu", "ayu@repo.test", "member")
-	insertUser(t, tx, "Budi", "budi@repo.test", "member")
+	id := insertUser(t, db, "Ayu", "ayu@repo.test", "member")
+	insertUser(t, db, "Budi", "budi@repo.test", "member")
 
 	if err := repo.UpdateProfile(ctx, id, "Ayu W.", "ayu.w@repo.test"); err != nil {
 		t.Fatalf("UpdateProfile: %v", err)
@@ -122,10 +117,10 @@ func TestUpdateProfile(t *testing.T) {
 }
 
 func TestUpdatePasswordHash(t *testing.T) {
-	tx := testTx(t)
-	repo := NewRepository(tx)
+	db := testDB(t)
+	repo := NewRepository(db)
 	ctx := context.Background()
-	id := insertUser(t, tx, "Ayu", "ayu@repo.test", "member")
+	id := insertUser(t, db, "Ayu", "ayu@repo.test", "member")
 
 	if err := repo.UpdatePasswordHash(ctx, id, "new-hash"); err != nil {
 		t.Fatalf("UpdatePasswordHash: %v", err)
@@ -136,10 +131,10 @@ func TestUpdatePasswordHash(t *testing.T) {
 }
 
 func TestSetRoleAndActive(t *testing.T) {
-	tx := testTx(t)
-	repo := NewRepository(tx)
+	db := testDB(t)
+	repo := NewRepository(db)
 	ctx := context.Background()
-	id := insertUser(t, tx, "Ayu", "ayu@repo.test", "member")
+	id := insertUser(t, db, "Ayu", "ayu@repo.test", "member")
 
 	if err := repo.SetRole(ctx, id, "admin"); err != nil {
 		t.Fatalf("SetRole: %v", err)
@@ -154,33 +149,19 @@ func TestSetRoleAndActive(t *testing.T) {
 }
 
 func TestList(t *testing.T) {
-	tx := testTx(t)
-	repo := NewRepository(tx)
+	db := testDB(t)
+	repo := NewRepository(db)
 	ctx := context.Background()
-	for _, q := range []string{"DELETE FROM reading_list_items", "DELETE FROM reviews", "DELETE FROM loans", "DELETE FROM refresh_tokens", "DELETE FROM audit_logs", "DELETE FROM users"} {
-		if _, err := tx.Exec(q); err != nil {
-			t.Fatal(err)
-		}
-	}
-	ayu := insertUser(t, tx, "Ayu Wulandari", "ayu@repo.test", "member")
-	insertUser(t, tx, "Budi Santoso", "budi@repo.test", "member")
-	insertUser(t, tx, "Dewi Sartika", "dewi@repo.test", "admin")
-	insertUser(t, tx, "Percent 100%", "pct@repo.test", "member")
-	gone := insertUser(t, tx, "Zed Gone", "zed@repo.test", "member")
-	if _, err := tx.Exec(`UPDATE users SET deleted_at = NOW() WHERE id = ?`, gone); err != nil {
-		t.Fatal(err)
-	}
-	insertLoan(t, tx, ayu, "borrowed")
-	insertLoan(t, tx, ayu, "borrowed")
-	insertLoan(t, tx, ayu, "returned")
+	ayu := insertUser(t, db, "Ayu Wulandari", "ayu@repo.test", "member")
+	insertUser(t, db, "Budi Santoso", "budi@repo.test", "member")
+	insertUser(t, db, "Dewi Sartika", "dewi@repo.test", "admin")
+	insertUser(t, db, "Percent 100%", "pct@repo.test", "member")
+	gone := insertUser(t, db, "Zed Gone", "zed@repo.test", "member")
+	testdb.Exec(t, db, `UPDATE users SET deleted_at = NOW() WHERE id = ?`, gone)
+	insertLoan(t, db, ayu, "borrowed")
+	insertLoan(t, db, ayu, "borrowed")
+	insertLoan(t, db, ayu, "returned")
 
-	names := func(items []ListItem) []string {
-		out := []string{}
-		for _, it := range items {
-			out = append(out, it.Name)
-		}
-		return out
-	}
 	tests := []struct {
 		name      string
 		filter    ListFilter
@@ -203,7 +184,10 @@ func TestList(t *testing.T) {
 			if err != nil {
 				t.Fatalf("List: %v", err)
 			}
-			got := names(items)
+			got := []string{}
+			for _, it := range items {
+				got = append(got, it.Name)
+			}
 			if total != tt.wantTotal || len(got) != len(tt.wantNames) {
 				t.Fatalf("got %v (total %d), want %v (total %d)", got, total, tt.wantNames, tt.wantTotal)
 			}
@@ -222,35 +206,35 @@ func TestList(t *testing.T) {
 }
 
 func TestActiveLoanCount(t *testing.T) {
-	tx := testTx(t)
-	repo := NewRepository(tx)
+	db := testDB(t)
+	repo := NewRepository(db)
 	ctx := context.Background()
-	id := insertUser(t, tx, "Ayu", "ayu@repo.test", "member")
+	id := insertUser(t, db, "Ayu", "ayu@repo.test", "member")
 
 	if n, err := repo.ActiveLoanCount(ctx, id); err != nil || n != 0 {
 		t.Fatalf("no loans: n = %d, err = %v", n, err)
 	}
-	insertLoan(t, tx, id, "borrowed")
-	insertLoan(t, tx, id, "returned")
+	insertLoan(t, db, id, "borrowed")
+	insertLoan(t, db, id, "returned")
 	if n, err := repo.ActiveLoanCount(ctx, id); err != nil || n != 1 {
 		t.Errorf("one active loan: n = %d, err = %v", n, err)
 	}
 }
 
 func TestRevokeRefreshTokens(t *testing.T) {
-	tx := testTx(t)
-	repo := NewRepository(tx)
+	db := testDB(t)
+	repo := NewRepository(db)
 	ctx := context.Background()
-	ayu := insertUser(t, tx, "Ayu", "ayu@repo.test", "member")
-	budi := insertUser(t, tx, "Budi", "budi@repo.test", "member")
-	insertToken(t, tx, ayu, "aaaa-current")
-	insertToken(t, tx, ayu, "aaaa-other-1")
-	insertToken(t, tx, ayu, "aaaa-other-2")
-	insertToken(t, tx, budi, "bbbb-current")
+	ayu := insertUser(t, db, "Ayu", "ayu@repo.test", "member")
+	budi := insertUser(t, db, "Budi", "budi@repo.test", "member")
+	insertToken(t, db, ayu, "aaaa-current")
+	insertToken(t, db, ayu, "aaaa-other-1")
+	insertToken(t, db, ayu, "aaaa-other-2")
+	insertToken(t, db, budi, "bbbb-current")
 
 	revoked := func(hash string) bool {
 		var r sql.NullTime
-		if err := tx.QueryRow(`SELECT revoked_at FROM refresh_tokens WHERE token_hash = ?`, hash).Scan(&r); err != nil {
+		if err := db.QueryRow(`SELECT revoked_at FROM refresh_tokens WHERE token_hash = ?`, hash).Scan(&r); err != nil {
 			t.Fatal(err)
 		}
 		return r.Valid
@@ -268,5 +252,41 @@ func TestRevokeRefreshTokens(t *testing.T) {
 	}
 	if !revoked("aaaa-current") || revoked("bbbb-current") {
 		t.Error("revoke all: wrong tokens revoked")
+	}
+}
+
+func TestAudit(t *testing.T) {
+	db := testDB(t)
+	repo := NewRepository(db)
+	ctx := context.Background()
+	admin := insertUser(t, db, "Dewi", "dewi@repo.test", "admin")
+	target := insertUser(t, db, "Budi", "budi@repo.test", "member")
+
+	if err := repo.Audit(ctx, admin, "role_change", target, "127.0.0.1", `{"from":"member","to":"admin"}`); err != nil {
+		t.Fatalf("Audit with detail: %v", err)
+	}
+	if err := repo.Audit(ctx, admin, "deactivate", target, "127.0.0.1", ""); err != nil {
+		t.Fatalf("Audit without detail: %v", err)
+	}
+
+	rows, err := db.Query(`SELECT user_id, action, entity, entity_id, ip, COALESCE(JSON_VALUE(detail, '$.to'), '-') FROM audit_logs ORDER BY id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var got []string
+	for rows.Next() {
+		var actor, entityID uint64
+		var action, entity, ip, to string
+		if err := rows.Scan(&actor, &action, &entity, &entityID, &ip, &to); err != nil {
+			t.Fatal(err)
+		}
+		if actor != admin || entity != "user" || entityID != target || ip != "127.0.0.1" {
+			t.Errorf("unexpected row: %d %s %s %d %s", actor, action, entity, entityID, ip)
+		}
+		got = append(got, action+":"+to)
+	}
+	if len(got) != 2 || got[0] != "role_change:admin" || got[1] != "deactivate:-" {
+		t.Errorf("audit rows = %v", got)
 	}
 }
