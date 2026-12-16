@@ -11,9 +11,7 @@ import (
 
 func testDB(t *testing.T) *sql.DB {
 	t.Helper()
-	db := testdb.New(t, "000001_foundation")
-	testdb.Loans(t, db)
-	return db
+	return testdb.New(t, "000001_foundation", "000002_books", "000003_loans")
 }
 
 func insertUser(t *testing.T, db *sql.DB, name, email, role string) uint64 {
@@ -28,7 +26,12 @@ func insertUser(t *testing.T, db *sql.DB, name, email, role string) uint64 {
 
 func insertLoan(t *testing.T, db *sql.DB, userID uint64, status string) {
 	t.Helper()
-	if _, err := db.Exec(`INSERT INTO loans (user_id, book_id, status) VALUES (?, 1, ?)`, userID, status); err != nil {
+	res, err := db.Exec(`INSERT INTO books (title) VALUES ('A book')`)
+	if err != nil {
+		t.Fatalf("insert book: %v", err)
+	}
+	bookID, _ := res.LastInsertId()
+	if _, err := db.Exec(`INSERT INTO loans (user_id, book_id, due_date, status) VALUES (?, ?, CURDATE(), ?)`, userID, bookID, status); err != nil {
 		t.Fatalf("insert loan: %v", err)
 	}
 }
