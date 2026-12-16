@@ -228,3 +228,30 @@ h1, h2, h3, h4, h5, h6,
   margin: 48px auto;
   text-align: center;
 }
+
+.libra-table {
+  --bs-table-bg: transparent;
+}
+
+.libra-table th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--libra-muted);
+  background-color: var(--libra-bg);
+}
+
+.libra-table th,
+.libra-table td {
+  padding: 0.875rem 1.25rem;
+}
+
+.libra-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.libra-role {
+  width: auto;
+  min-width: 8.5rem;
+}
