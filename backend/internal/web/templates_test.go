@@ -47,6 +47,57 @@ func TestProjectTemplates(t *testing.T) {
 	}
 }
 
+func TestProjectAuthPages(t *testing.T) {
+	r, err := NewRenderer(os.DirFS("../../../frontend/templates"))
+	if err != nil {
+		t.Fatalf("NewRenderer: %v", err)
+	}
+
+	tests := []struct {
+		page  string
+		title string
+		want  []string
+	}{
+		{"login", "Log in", []string{
+			"<title>Log in · Libra</title>",
+			`id="login-form"`,
+			`autocomplete="current-password"`,
+			`data-error-for="email"`,
+			`data-error-for="password"`,
+			"data-form-error",
+			`href="/register"`,
+			`src="/static/js/login.js"`,
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.page, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			r.Render(rec, http.StatusOK, tt.page, Page{Title: tt.title, HideNavbar: true})
+
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200", rec.Code)
+			}
+			body := rec.Body.String()
+			for _, s := range tt.want {
+				if !strings.Contains(body, s) {
+					t.Errorf("body missing %q", s)
+				}
+			}
+			for _, s := range []string{"<nav", "libra-nav-wrap", "/static/js/nav.js"} {
+				if strings.Contains(body, s) {
+					t.Errorf("auth page should not contain %q", s)
+				}
+			}
+		})
+	}
+
+	rec := httptest.NewRecorder()
+	r.Render(rec, http.StatusNotFound, "not_found", Page{})
+	if !strings.Contains(rec.Body.String(), "<nav") {
+		t.Error("hiding the navbar on auth pages removed it from other pages")
+	}
+}
+
 func TestProjectLayoutHidesNavbar(t *testing.T) {
 	r, err := NewRenderer(os.DirFS("../../../frontend/templates"))
 	if err != nil {

@@ -1,0 +1,31 @@
+{{define "content"}}
+<section class="card libra-auth">
+  <div class="card-body">
+    <a class="libra-auth-brand" href="/">
+      <img src="/static/img/logo.svg" alt="" width="32" height="32">
+      <span class="libra-wordmark">Libra</span>
+    </a>
+    <h1 class="h2 mb-1">Welcome back</h1>
+    <p class="text-secondary mb-4">Log in to borrow books and track your reading.</p>
+
+    <form id="login-form" novalidate>
+      <div class="alert alert-danger" role="alert" data-form-error hidden></div>
+      <div class="mb-3">
+        <label class="form-label" for="email">Email</label>
+        <input class="form-control" id="email" name="email" type="email" autocomplete="email" maxlength="255" required autofocus>
+        <div class="invalid-feedback" id="email-error" data-error-for="email"></div>
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="password">Password</label>
+        <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required>
+        <div class="invalid-feedback" id="password-error" data-error-for="password"></div>
+      </div>
+      <button class="btn btn-cta btn-lg w-100" type="submit" data-busy-label="Logging in…">Log in</button>
+    </form>
+
+    <p class="text-center text-secondary mt-4 mb-0">New to Libra? <a href="/register" data-switch-link>Create an account</a></p>
+  </div>
+</section>
+{{end}}
+
+{{define "scripts"}}<script src="/static/js/login.js"></script>{{end}}

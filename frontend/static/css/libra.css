@@ -204,6 +204,21 @@ h1, h2, h3, h4, h5, h6,
   --bs-badge-border-radius: 999px;
 }
 
+.libra-auth {
+  max-width: 440px;
+  margin: 40px auto;
+  --bs-card-spacer-x: 2rem;
+  --bs-card-spacer-y: 2rem;
+}
+
+.libra-auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  text-decoration: none;
+}
+
 .libra-empty {
   max-width: 480px;
   margin: 48px auto;
