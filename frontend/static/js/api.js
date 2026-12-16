@@ -127,6 +127,33 @@ const Libra = (() => {
     return Object.fromEntries(new FormData(form));
   }
 
+  function nextPath() {
+    const next = new URLSearchParams(window.location.search).get("next");
+    if (!next || !next.startsWith("/")) {
+      return "/";
+    }
+    try {
+      const url = new URL(next, window.location.origin);
+      if (url.origin !== window.location.origin || url.pathname === "/login" || url.pathname === "/register") {
+        return "/";
+      }
+      return url.pathname + url.search + url.hash;
+    } catch {
+      return "/";
+    }
+  }
+
+  function setBusy(button, busy) {
+    if (busy) {
+      button.dataset.idleLabel = button.textContent;
+      button.textContent = button.dataset.busyLabel || button.textContent;
+      button.disabled = true;
+      return;
+    }
+    button.textContent = button.dataset.idleLabel || button.textContent;
+    button.disabled = false;
+  }
+
   return {
     get: (url) => request("GET", url),
     post: (url, body) => request("POST", url, body),
@@ -136,5 +163,7 @@ const Libra = (() => {
     showErrors,
     clearErrors,
     formValues,
+    nextPath,
+    setBusy,
   };
 })();
