@@ -1,16 +1,11 @@
 "use strict";
 
-function profileDone(form, text) {
-  form.querySelector("[data-form-done]").textContent = text;
-}
-
 const profileForm = document.getElementById("profile-form");
 const profileButton = profileForm.querySelector('button[type="submit"]');
 
 profileForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   Libra.clearErrors(profileForm);
-  profileDone(profileForm, "");
   Libra.setBusy(profileButton, true);
 
   const result = await Libra.put("/api/me", Libra.formValues(profileForm));
@@ -26,7 +21,7 @@ profileForm.addEventListener("submit", async (event) => {
   if (account) {
     account.textContent = result.data.name;
   }
-  profileDone(profileForm, "Saved.");
+  Libra.toast("Profile saved");
 });
 
 const passwordForm = document.getElementById("password-form");
@@ -35,7 +30,6 @@ const passwordButton = passwordForm.querySelector('button[type="submit"]');
 passwordForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   Libra.clearErrors(passwordForm);
-  profileDone(passwordForm, "");
 
   const values = Libra.formValues(passwordForm);
   if (values.new_password !== values.confirm_password) {
@@ -58,5 +52,5 @@ passwordForm.addEventListener("submit", async (event) => {
   }
 
   passwordForm.reset();
-  profileDone(passwordForm, "Password updated. Other devices are logged out.");
+  Libra.toast("Password updated", "Other devices are logged out.");
 });

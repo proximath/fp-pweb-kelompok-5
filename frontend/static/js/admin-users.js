@@ -26,6 +26,7 @@ document.querySelectorAll("[data-role-select]").forEach((select) => {
       return;
     }
     select.dataset.current = result.data.role;
+    Libra.toast("Role changed", row.dataset.name + " is now " + (result.data.role === "admin" ? "an admin." : "a member."));
   });
 });
 
@@ -38,6 +39,7 @@ document.querySelectorAll("[data-deactivate]").forEach((button) => {
     Libra.setBusy(button, true);
     const result = await patchUser(row, { is_active: false });
     if (result.ok) {
+      Libra.flash("Deactivated " + row.dataset.name, "They were logged out everywhere.");
       window.location.reload();
       return;
     }

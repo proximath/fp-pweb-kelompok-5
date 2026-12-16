@@ -391,3 +391,58 @@ h1, h2, h3, h4, h5, h6,
   --bs-nav-link-hover-color: var(--libra-ink);
   --bs-nav-underline-link-active-color: var(--libra-ink);
 }
+
+.libra-toasts {
+  z-index: 1090;
+}
+
+.libra-toast {
+  --bs-toast-bg: var(--libra-ink);
+  --bs-toast-color: #ffffff;
+  --bs-toast-border-width: 0;
+  --bs-toast-border-radius: 16px;
+  --bs-toast-max-width: 380px;
+  --bs-toast-box-shadow: 0 16px 40px rgba(20, 20, 20, 0.24);
+  animation: libra-rise 0.22s ease-out;
+}
+
+.libra-toast .toast-body {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+}
+
+.libra-toast-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--libra-cta) url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5' d='m3.5 8.5 3 3 6-7'/%3e%3c/svg%3e") center / 13px no-repeat;
+}
+
+.libra-toast-text {
+  flex: 1;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.libra-toast-text strong {
+  display: block;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.btn .spinner-border {
+  --bs-spinner-border-width: 0.15em;
+  vertical-align: -0.125em;
+}
+
+@keyframes libra-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
