@@ -67,6 +67,16 @@ func cookie(r *http.Request, key string) string {
 func hash(s string) string { h := sha256.Sum256([]byte(s)); return hex.EncodeToString(h[:]) }
 func random() string       { var b [32]byte; rand.Read(b[:]); return hex.EncodeToString(b[:]) }
 
+// RefreshTokenHash returns the keepHash for revoking a user's other sessions.
+// It is empty without a refresh cookie. Always scope revocation to Current(ctx).ID.
+func RefreshTokenHash(r *http.Request) string {
+	token := cookie(r, "refresh_token")
+	if token == "" {
+		return ""
+	}
+	return hash(token)
+}
+
 const lifetime = 7 * 24 * time.Hour
 
 func cookies(w http.ResponseWriter, r *http.Request, access, refresh, csrf string) {
@@ -103,8 +113,8 @@ func (s *Service) issue(w http.ResponseWriter, r *http.Request, tx *sql.Tx, u Us
 }
 func (s *Service) rotate(w http.ResponseWriter, r *http.Request) (User, error) {
 	ctx := r.Context()
-	token := cookie(r, "refresh_token")
-	if token == "" {
+	tokenHash := RefreshTokenHash(r)
+	if tokenHash == "" {
 		return User{}, unauthorized
 	}
 	// Only lock the matched token. A next-key lock on the hash index
@@ -115,7 +125,7 @@ func (s *Service) rotate(w http.ResponseWriter, r *http.Request) (User, error) {
 	}
 	defer tx.Rollback()
 	var id uint64
-	e = tx.QueryRowContext(ctx, `SELECT user_id FROM refresh_tokens WHERE token_hash=? AND revoked_at IS NULL AND expires_at>? FOR UPDATE`, hash(token), time.Now()).Scan(&id)
+	e = tx.QueryRowContext(ctx, `SELECT user_id FROM refresh_tokens WHERE token_hash=? AND revoked_at IS NULL AND expires_at>? FOR UPDATE`, tokenHash, time.Now()).Scan(&id)
 	if e == sql.ErrNoRows {
 		return User{}, unauthorized
 	}
@@ -126,7 +136,7 @@ func (s *Service) rotate(w http.ResponseWriter, r *http.Request) (User, error) {
 	if e != nil {
 		return User{}, e
 	}
-	if _, e = tx.ExecContext(ctx, `UPDATE refresh_tokens SET revoked_at=NOW() WHERE token_hash=?`, hash(token)); e != nil {
+	if _, e = tx.ExecContext(ctx, `UPDATE refresh_tokens SET revoked_at=NOW() WHERE token_hash=?`, tokenHash); e != nil {
 		return User{}, e
 	}
 	return u, s.issue(w, r, tx, u)
