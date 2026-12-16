@@ -42,6 +42,7 @@ func main() {
 		log.Fatal(err)
 	}
 	catalog.RegisterPages(mux, renderer, ratings)
+	people.RegisterPages(mux, renderer)
 	addr := os.Getenv("HTTP_ADDR")
 	if addr == "" {
 		addr = "127.0.0.1:8080"
