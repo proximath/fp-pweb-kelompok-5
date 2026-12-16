@@ -1,10 +1,12 @@
 package loan
 
 import (
+	"context"
 	"net/http"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/auth"
 	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/books"
@@ -31,6 +33,7 @@ func setupPages(t *testing.T) pageFixture {
 	sessions.RegisterRoutes(mux)
 	lending := &Service{DB: db, Auth: sessions}
 	lending.RegisterRoutes(mux)
+	lending.RegisterPages(mux, renderer)
 	catalog := &books.Service{DB: db, Auth: sessions, Borrow: lending.Check, HasReviews: true}
 	catalog.RegisterPages(mux, renderer, &reviews.Service{DB: db, Auth: sessions})
 	f := pageFixture{apiFixture: apiFixture{db: db, mux: mux}}
@@ -69,5 +72,84 @@ func TestBorrowBox(t *testing.T) {
 	body = f.call(budi, "GET", page, "").Body.String()
 	if !strings.Contains(body, "Borrowing is paused until 22 Dec 2099.") {
 		t.Error("paused: reason missing")
+	}
+}
+
+func TestMyLoansPage(t *testing.T) {
+	f := setupPages(t)
+	ayu := uint64(1)
+	other := addUser(t, f.db, "budi")
+	addLoan(t, f.db, ayu, addBook(t, f.db, "Bumi <Manusia>", 1), -2)
+	addLoan(t, f.db, ayu, addBook(t, f.db, "Atomic Habits", 1), 4)
+	addLoan(t, f.db, other, addBook(t, f.db, "Budi's book", 1), 1)
+	done := addLoan(t, f.db, ayu, addBook(t, f.db, "Sapiens", 1), -1)
+	if _, err := (&Service{DB: f.db}).Return(context.Background(), auth.User{ID: ayu}, done); err != nil {
+		t.Fatal(err)
+	}
+
+	w := f.call(nil, "GET", "/loans", "")
+	if w.Code != http.StatusSeeOther && w.Code != http.StatusFound {
+		t.Fatalf("logged out: %d", w.Code)
+	}
+
+	w = f.call(f.member, "GET", "/loans", "")
+	testdb.Check(t, w, 200)
+	body := w.Body.String()
+	for _, want := range []string{
+		"2 of 3",
+		"1 book",
+		"After you return it",
+		"Borrowing is paused",
+		"“Bumi &lt;Manusia&gt;” is 2 days overdue.",
+		"2 days overdue",
+		"Due in 4 days",
+		`data-return="1"`,
+		"/static/js/loans.js",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("active tab is missing %q", want)
+		}
+	}
+	if strings.Contains(body, "Budi&#39;s book") || strings.Contains(body, "Sapiens") {
+		t.Error("active tab shows another member's loan or a returned one")
+	}
+
+	body = f.call(f.member, "GET", "/loans?tab=history", "").Body.String()
+	for _, want := range []string{"Sapiens", "1 day late", "+2 days paused", `href="/books/4#reviews"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("history tab is missing %q", want)
+		}
+	}
+	if strings.Contains(body, "data-return") {
+		t.Error("history tab has a Return button")
+	}
+}
+
+func TestMyLoansSummary(t *testing.T) {
+	now := time.Date(2026, 12, 16, 12, 0, 0, 0, time.Local)
+	later := now.AddDate(0, 0, 4)
+	earlier := now.AddDate(0, 0, -1)
+	active := Loan{Status: "borrowed", DueIn: 3}
+
+	tests := []struct {
+		name      string
+		loans     []Loan
+		blocked   *time.Time
+		canBorrow string
+		notice    bool
+	}{
+		{"free", nil, nil, "Now", false},
+		{"old pause is over", []Loan{active}, &earlier, "Now", false},
+		{"paused", []Loan{active}, &later, "After 20 Dec", true},
+		{"at the limit", []Loan{active, active, active}, nil, "After you return one", false},
+		{"overdue wins", []Loan{active, {Status: "borrowed", Overdue: true, DaysOverdue: 1, Book: BookRef{Title: "X"}}}, &later, "After you return it", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			v := myLoans(tt.loans, tt.blocked, now)
+			if v.CanBorrow != tt.canBorrow || (v.Notice != nil) != tt.notice || v.CanBorrowNow != (tt.canBorrow == "Now") {
+				t.Errorf("got %q notice=%v", v.CanBorrow, v.Notice)
+			}
+		})
 	}
 }

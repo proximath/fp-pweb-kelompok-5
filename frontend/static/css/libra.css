@@ -255,3 +255,29 @@ h1, h2, h3, h4, h5, h6,
   width: auto;
   min-width: 8.5rem;
 }
+
+.libra-meter {
+  display: flex;
+  gap: 6px;
+}
+
+.libra-meter span {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background-color: var(--libra-line);
+}
+
+.libra-meter span.on {
+  background-color: var(--libra-cta);
+}
+
+.libra-thumb {
+  display: block;
+  width: 48px;
+  height: 64px;
+  flex: none;
+  border-radius: 6px;
+  object-fit: cover;
+  background-color: var(--libra-bg);
+}
