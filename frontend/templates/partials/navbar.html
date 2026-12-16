@@ -1,0 +1,49 @@
+{{define "navbar"}}
+<header class="libra-nav-wrap">
+  <nav class="navbar navbar-expand-md libra-nav" aria-label="Main">
+    <div class="container-fluid gap-2">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+        <img src="/static/img/logo.svg" alt="" width="32" height="32">
+        <span class="libra-wordmark">Libra</span>
+      </a>
+      {{with .Viewer}}
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav-menu" aria-controls="nav-menu" aria-expanded="false" aria-label="Open menu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="nav-menu">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item"><a class="nav-link{{if eq $.Active "catalog"}} active{{end}}" {{if eq $.Active "catalog"}}aria-current="page"{{end}} href="/">Catalog</a></li>
+          <li class="nav-item"><a class="nav-link{{if eq $.Active "loans"}} active{{end}}" {{if eq $.Active "loans"}}aria-current="page"{{end}} href="/loans">My loans</a></li>
+          <li class="nav-item"><a class="nav-link{{if eq $.Active "reading-list"}} active{{end}}" {{if eq $.Active "reading-list"}}aria-current="page"{{end}} href="/reading-list">Reading list</a></li>
+          {{if .IsAdmin}}
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle{{if eq $.Active "admin"}} active{{end}}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Admin</a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="/admin/books">Books</a></li>
+              <li><a class="dropdown-item" href="/admin/loans">Loans</a></li>
+              <li><a class="dropdown-item" href="/admin/users">Users</a></li>
+            </ul>
+          </li>
+          {{end}}
+        </ul>
+        <ul class="navbar-nav">
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle libra-account{{if eq $.Active "profile"}} active{{end}}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">{{.Name}}</a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="/profile">Profile</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><button class="dropdown-item" type="button" data-logout>Log out</button></li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+      {{else}}
+      <div class="d-flex gap-2 ms-auto">
+        <a class="btn btn-link libra-nav-text" href="/login">Log in</a>
+        <a class="btn btn-cta" href="/register">Sign up</a>
+      </div>
+      {{end}}
+    </div>
+  </nav>
+</header>
+{{end}}

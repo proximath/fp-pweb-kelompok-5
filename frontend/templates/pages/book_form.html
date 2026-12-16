@@ -1,0 +1,56 @@
+{{define "content"}}{{template "book_form" .Data}}{{end}}
+{{define "book_form"}}
+  <a href="/admin/books">Manage books</a>
+  <h1 class="my-4">{{if .Book.ID}}Edit book{{else}}Add book{{end}}</h1>
+  {{if not .Book.ID}}
+  <section class="bg-body-tertiary rounded p-4 mb-4">
+    <h2 class="h4">Find a title on Gramedia</h2>
+    <form id="lookup" class="d-flex gap-2 align-items-end">
+      <label class="flex-grow-1">Title or title and author<input type="search" required minlength="2" maxlength="100" name="q" class="form-control mt-1"></label>
+      <button class="btn btn-outline-primary">Search</button>
+    </form>
+    <p role="status" class="my-2" id="lookup-status"></p>
+    <div class="list-group" id="matches"></div>
+  </section>
+  {{end}}
+  <p id="message" role="alert" tabindex="-1" class="text-danger"></p>
+  <form id="book-form" data-id="{{.Book.ID}}" class="row g-4">
+    <div class="col-lg-7">
+      <h2 class="h4">Book information</h2>
+      <label class="d-block my-3">Title (required)<input class="form-control" required name="title" value="{{.Book.Title}}" maxlength="255"></label>
+      <label class="d-block my-3">ISBN<input class="form-control" name="isbn" value="{{with .Book.ISBN}}{{.}}{{end}}" maxlength="32"></label>
+      <label class="d-block my-3">Cover URL<input class="form-control" type="url" name="cover_url" maxlength="500" placeholder="https://" value="{{with .Book.Cover}}{{.}}{{end}}"></label>
+      <label class="d-block my-3">Publisher<input class="form-control" name="publisher" maxlength="150" value="{{with .Book.Publisher}}{{.}}{{end}}"></label>
+      <div class="row gy-3">
+        <label class="col-sm-4">Published year<input class="form-control" type="number" min="1000" name="published_year" value="{{with .Book.Year}}{{.}}{{end}}"></label>
+        <label class="col-sm-4">Pages<input class="form-control" type="number" min="1" max="65535" name="pages" value="{{with .Book.Pages}}{{.}}{{end}}"></label>
+        <label class="col-sm-4">Language<input class="form-control" name="language" maxlength="30" value="{{with .Book.Language}}{{.}}{{end}}"></label>
+      </div>
+      <label class="d-block mt-3">Synopsis<textarea class="form-control" name="synopsis" rows="6" maxlength="5000">{{with .Book.Synopsis}}{{.}}{{end}}</textarea></label>
+    </div>
+    <div class="col-lg-5">
+      <h2 class="h4">Authors and categories</h2>
+      <label class="d-block mt-3">Find an author<input id="author-search" class="form-control" type="search" maxlength="100"></label>
+      <label class="d-block my-2">Authors (choose 1–10)
+        <select class="form-select" name="author_ids" multiple required>{{range .Authors}}<option value="{{.ID}}" {{if $.SelectedAuthor .ID}}selected{{end}}>{{.Name}}</option>{{end}}</select>
+      </label>
+      <div class="input-group"><input class="form-control" id="authors" maxlength="150" aria-label="New author name" placeholder="New author name"><button class="btn btn-outline-primary" type="button" data-create="authors">Add author</button></div>
+      <label class="d-block mt-4 mb-2">Categories (up to 5)
+        <select class="form-select" name="category_ids" multiple>{{range .Categories}}<option value="{{.ID}}" {{if $.SelectedCategory .ID}}selected{{end}}>{{.Name}}</option>{{end}}</select>
+      </label>
+      <div class="input-group"><input class="form-control" id="categories" maxlength="100" aria-label="New category name" placeholder="New category name"><button class="btn btn-outline-primary" type="button" data-create="categories">Add category</button></div>
+      <h2 class="h4 mt-4">Library copies</h2>
+      <div class="row gy-3">
+        <label class="col-sm-6">Copies (required)<input class="form-control" type="number" min="1" max="999" name="stock_total" value="{{or .Book.Total 1}}" required></label>
+        <label class="col-sm-6">Shelf location<input class="form-control" name="shelf_location" maxlength="50" value="{{with .Book.Shelf}}{{.}}{{end}}"></label>
+      </div>
+    </div>
+    <div class="d-flex gap-3 align-items-center">
+      <button class="btn btn-primary py-2">{{if .Book.ID}}Save changes{{else}}Add book{{end}}</button>
+      <a href="/admin/books">Cancel</a>
+    </div>
+  </form>
+{{end}}
+{{define "scripts"}}
+<script src="/static/js/book-form.js" type="module"></script>
+{{end}}
