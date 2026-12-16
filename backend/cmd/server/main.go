@@ -7,6 +7,7 @@ import (
 	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/gramedia"
 	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/httpx"
 	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/loan"
+	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/readinglist"
 	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/reviews"
 	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/user"
 	"log"
@@ -41,6 +42,8 @@ func main() {
 	lending := &loan.Service{DB: db, Auth: sessions}
 	lending.RegisterRoutes(mux)
 	catalog.Borrow = lending.Check
+	shelf := &readinglist.Service{DB: db, Auth: sessions}
+	shelf.RegisterRoutes(mux)
 	renderer, err := registerFrontend(mux, os.DirFS("frontend"))
 	if err != nil {
 		log.Fatal(err)
