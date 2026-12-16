@@ -1,0 +1,37 @@
+{{define "content"}}
+<section class="card libra-auth">
+  <div class="card-body">
+    <a class="libra-auth-brand" href="/">
+      <img src="/static/img/logo.svg" alt="" width="32" height="32">
+      <span class="libra-wordmark">Libra</span>
+    </a>
+    <h1 class="h2 mb-1">Create your account</h1>
+    <p class="text-secondary mb-4">Borrow books, write reviews and keep a reading list.</p>
+
+    <form id="register-form" novalidate>
+      <div class="alert alert-danger" role="alert" data-form-error hidden></div>
+      <div class="mb-3">
+        <label class="form-label" for="name">Name</label>
+        <input class="form-control" id="name" name="name" type="text" autocomplete="name" maxlength="100" required autofocus>
+        <div class="invalid-feedback" id="name-error" data-error-for="name"></div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="email">Email</label>
+        <input class="form-control" id="email" name="email" type="email" autocomplete="email" maxlength="255" required>
+        <div class="invalid-feedback" id="email-error" data-error-for="email"></div>
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="password">Password</label>
+        <input class="form-control" id="password" name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="password-help">
+        <div class="form-text" id="password-help">At least 8 characters.</div>
+        <div class="invalid-feedback" id="password-error" data-error-for="password"></div>
+      </div>
+      <button class="btn btn-cta btn-lg w-100" type="submit" data-busy-label="Creating account…">Create account</button>
+    </form>
+
+    <p class="text-center text-secondary mt-4 mb-0">Already have an account? <a href="/login" data-switch-link>Log in</a></p>
+  </div>
+</section>
+{{end}}
+
+{{define "scripts"}}<script src="/static/js/register.js"></script>{{end}}

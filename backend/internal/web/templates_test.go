@@ -68,6 +68,18 @@ func TestProjectAuthPages(t *testing.T) {
 			`href="/register"`,
 			`src="/static/js/login.js"`,
 		}},
+		{"register", "Create account", []string{
+			"<title>Create account · Libra</title>",
+			`id="register-form"`,
+			`autocomplete="new-password"`,
+			`data-error-for="name"`,
+			`data-error-for="email"`,
+			`data-error-for="password"`,
+			"At least 8 characters.",
+			"data-form-error",
+			`href="/login"`,
+			`src="/static/js/register.js"`,
+		}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.page, func(t *testing.T) {
