@@ -1,0 +1,20 @@
+.admin-catalog { max-width: 1120px; margin: 8px auto; }
+.admin-catalog h1 { font-size: clamp(1.9rem, 4vw, 2.5rem); }
+.admin-search { display: flex; align-items: center; gap: 12px; margin: 28px 0; }
+.admin-search .form-control { flex: 1; min-width: 0; }
+.admin-search .form-select { width: 220px; }
+.admin-table { position: relative; background: var(--libra-surface); border: 1px solid var(--libra-line); border-radius: 20px; }
+.admin-table th { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--libra-muted); }
+.admin-table th, .admin-table td { padding: 16px; }
+.admin-table td { min-width: 125px; }
+.admin-table td:first-child { min-width: 190px; }
+.admin-table td .btn { padding: 8px 12px; }
+#book-dialog { width: min(900px, calc(100vw - 24px)); max-height: min(90dvh, 980px); border: 0; padding: 0; border-radius: 28px; box-shadow: 0 24px 80px #14141433; }
+#book-dialog::backdrop { background: #14141499; }
+.book-dialog-inner { padding: clamp(20px, 4vw, 36px); }
+#book-dialog #book-form { max-width: 100%; }
+@media (max-width: 767px) {
+  .admin-search { flex-wrap: wrap; }
+  .admin-search .form-control { flex-basis: 100%; }
+  .admin-search .form-select { flex: 1; min-width: 0; }
+}

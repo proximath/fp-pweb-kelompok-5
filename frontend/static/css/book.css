@@ -1,0 +1,54 @@
+#book {
+  max-width: 1120px;
+  margin: 8px auto;
+  overflow-wrap: anywhere;
+}
+.book-main {
+  display: grid;
+  grid-template-columns: minmax(200px, 300px) minmax(0, 1fr);
+  gap: 48px;
+  margin: 28px 0 40px;
+}
+.book-art {
+  align-self: start;
+  aspect-ratio: 3 / 4;
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #dae2ff;
+  font: 500 2rem/1.1 var(--libra-heading-font);
+}
+.book-art img { width: 100%; height: 100%; object-fit: cover; position: absolute; }
+.book-art span { display: block; padding: 10%; }
+.book-art img + span { display: none; }
+.book-info { display: grid; gap: 18px; min-width: 0; }
+#book h1 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.1; }
+#book h2 { font-size: 1.5rem; }
+#book h3 { font: 700 1rem/1.4 var(--bs-body-font-family); }
+.book-stock, .book-review {
+  background: var(--libra-surface);
+  border: 1px solid var(--libra-line);
+  border-radius: 20px;
+  padding: 22px;
+}
+.book-stock .badge { font-size: .875rem; }
+.book-stock #loan-box { margin: 12px 0 0 !important; border: 0; }
+.book-stock #loan-box .card-body { padding: 0; }
+.book-text { margin: 0; white-space: pre-line; line-height: 1.65; }
+.book-info dl { display: flex; flex-wrap: wrap; gap: 16px 32px; margin: 0; }
+.book-info dt { color: var(--libra-muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+.book-info dd { margin: 4px 0 0; }
+#reviews { padding-top: 32px; }
+#reviews .badge { font: 600 1rem var(--bs-body-font-family); vertical-align: middle; }
+.book-reviews { display: grid; gap: 16px; margin-top: 24px; }
+.book-stars { display: flex; }
+.book-stars label { cursor: pointer; font-size: 2rem; width: 44px; text-align: center; }
+.book-stars label::before { content: "☆"; }
+.book-stars label:has(:checked)::before,
+.book-stars label:has(~ label :checked)::before { content: "★"; }
+.book-stars label:focus-within { outline: 2px solid var(--libra-primary); border-radius: 8px; }
+@media (max-width: 767px) {
+  .book-main { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .book-art { width: min(65%, 240px); justify-self: center; }
+  .book-stock, .book-review { padding: 16px; }
+}

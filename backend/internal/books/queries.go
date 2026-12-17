@@ -46,14 +46,14 @@ func (s *Service) List(ctx context.Context, f Filter) (Page, error) {
 	if f.Sort == "newest" {
 		order = "b.created_at DESC,b.id DESC"
 	}
-	rows, e := s.DB.QueryContext(ctx, "SELECT "+columns+where+" ORDER BY "+order+" LIMIT 10 OFFSET ?", append(args, (p.Page-1)*10)...)
+	rows, e := s.DB.QueryContext(ctx, "SELECT "+columns+",b.isbn"+where+" ORDER BY "+order+" LIMIT 10 OFFSET ?", append(args, (p.Page-1)*10)...)
 	if e != nil {
 		return p, e
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var b Summary
-		if e = rows.Scan(&b.ID, &b.Title, &b.Cover, &b.Total, &b.Available); e != nil {
+		if e = rows.Scan(&b.ID, &b.Title, &b.Cover, &b.Total, &b.Available, &b.ListISBN); e != nil {
 			return p, e
 		}
 		p.Items = append(p.Items, b)

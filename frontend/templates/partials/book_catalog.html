@@ -26,23 +26,38 @@
 </nav>
 {{end}}
 {{define "byline"}}{{range $i,$a:=.}}{{if $i}}, {{end}}{{$a.Name}}{{end}}{{end}}
-{{define "book_shelf"}}
-  <div class="d-flex align-items-center justify-content-between gap-3 mb-4">
-    <h1>Book catalog</h1>{{if eq .User.Role "admin"}}<a href="/admin/books">Manage books</a>{{end}}
-  </div>
-  {{template "filters" .}}
-  <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-4">
+{{define "admin_table"}}
+<div class="admin-catalog">
+  <header class="d-flex justify-content-between align-items-center gap-3">
+    <div><h1>Manage books</h1><p class="text-secondary">Add, edit and remove books. Members see changes right away.</p></div>
+    <a class="btn btn-cta" href="/admin/books/new">Add book</a>
+  </header>
+  <form method="get" role="search" class="admin-search">
+    <input name="q" class="form-control" type="search" maxlength="100" value="{{.Filter.Q}}" placeholder="Search by title, author, or ISBN" aria-label="Search by title, author, or ISBN">
+    <select name="category" class="form-select" aria-label="Category">
+      <option value="">All categories</option>
+      {{range .Categories}}<option value="{{.ID}}" {{if eq .ID $.Filter.Category}}selected{{end}}>{{.Name}}</option>{{end}}
+    </select>
+    <button class="btn btn-outline-dark">Search</button>
+  </form>
+  <p role="alert" {{if .Form}}id="admin-message"{{else}}id="message"{{end}} tabindex="-1" class="text-danger"></p>
+  <div class="table-responsive admin-table"><table class="table align-middle mb-0">
+    <thead><tr><th scope="col">Title</th><th scope="col">ISBN</th><th scope="col">Authors</th><th scope="col">Copies</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>
     {{range .Books.Items}}
-    <article class="col text-break position-relative">
-      <div class="bg-body-tertiary text-center py-3 mb-3 rounded">
-        {{if .Cover}}<img class="object-fit-contain mw-100 shadow-sm" width="138" height="204" loading="lazy" src="{{.Cover}}" alt="">
-        {{else}}<svg width="138" height="204" class="mw-100 text-secondary" viewBox="0 0 138 204" aria-hidden="true"><rect x="2" y="2" width="134" height="200" rx="4" fill="currentColor"/><path d="M14 2v200M28 36h90M28 44h62M28 170h40" stroke="white" stroke-width="2" fill="none"/></svg>{{end}}
-      </div>
-      <h2 class="h5"><a class="stretched-link link-body-emphasis text-decoration-none" href="/books/{{.ID}}">{{.Title}}</a></h2>
-      <p class="mb-1">{{template "byline" .Authors}}</p>
-      {{if .Available}}<span class="text-success-emphasis">{{.Available}} of {{.Total}} available</span>{{else}}<span class="text-body-secondary">All copies on loan</span>{{end}}
-    </article>
-    {{else}}<p class="w-100">No books found. Try another title or <a href="/">browse all books</a>.</p>{{end}}
-  </div>
-  {{template "pager" .}}
+      <tr data-book-row="{{.ID}}">
+        <td><a class="link-dark fw-semibold text-decoration-none" href="/books/{{.ID}}">{{.Title}}</a></td>
+        <td>{{with .ListISBN}}{{.}}{{else}}—{{end}}</td>
+        <td>{{template "byline" .Authors}}</td>
+        <td>{{.Available}} of {{.Total}} in</td>
+        <td class="text-end text-nowrap"><a class="btn btn-outline-dark" href="/admin/books/{{.ID}}/edit">Edit</a> <button class="btn btn-outline-danger" data-delete="{{.ID}}" type="button">Delete</button></td>
+      </tr>
+    {{else}}<tr><td colspan="5">No books found. Check your filters or add a book.</td></tr>{{end}}
+    </tbody>
+  </table></div>
+  <footer class="d-flex justify-content-between align-items-center gap-2 flex-wrap mt-4">
+    <span class="text-secondary">Showing {{if .Books.Total}}{{.First}}–{{.Last}} of {{end}}{{.Books.Total}}</span>
+    {{template "pager" .}}
+  </footer>
+</div>
 {{end}}
