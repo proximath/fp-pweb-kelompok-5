@@ -500,6 +500,80 @@ article:has(.stretched-link):hover > .bg-body-tertiary {
   }
 }
 
+.libra-main {
+  animation: libra-fade 0.3s ease-out;
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  :where(.catalog-grid > *, .book-review, .libra-main article.card, .libra-main .row > [class*="col-"] > .card, .libra-main .list-group-item) {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  :where(.libra-table tbody tr, .admin-table tbody tr) {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  .libra-in {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.5s ease, transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.15s ease, box-shadow 0.2s ease, background-color 0.15s ease;
+    transition-delay: var(--libra-delay, 0ms);
+  }
+
+  .libra-in.libra-done {
+    transition-duration: 0.2s;
+    transition-delay: 0ms;
+  }
+}
+
+.catalog-grid > .libra-done:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px rgba(20, 20, 20, 0.1);
+}
+
+[data-loan-done]:not([hidden]) {
+  animation: libra-celebrate 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+
+#recommendations:not([hidden]) {
+  animation: libra-rise 0.35s ease-out;
+}
+
+#recommendations li {
+  animation: libra-rise 0.4s ease-out both;
+}
+
+#recommendations li:nth-child(2) {
+  animation-delay: 60ms;
+}
+
+#recommendations li:nth-child(3) {
+  animation-delay: 120ms;
+}
+
+#recommendations li:nth-child(4) {
+  animation-delay: 180ms;
+}
+
+#recommendations li:nth-child(5) {
+  animation-delay: 240ms;
+}
+
+@keyframes libra-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes libra-celebrate {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
