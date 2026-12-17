@@ -1,0 +1,79 @@
+{{define "content"}}{{with .Data}}
+<h1 class="mb-1">Loans</h1>
+<p class="text-secondary mb-4">Everything borrowed and returned. Turn on “Overdue only” to follow up.</p>
+
+<div class="alert alert-success" role="status" id="loan-message" data-penalty-per-day="{{.PenaltyPerDay}}" hidden>
+  <strong class="d-block" data-message-title></strong>
+  <span data-message-text></span>
+</div>
+
+<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+  <nav class="nav nav-pills libra-seg" aria-label="Loan status">
+    <a class="nav-link{{if eq .Status ""}} active{{end}}" href="{{.Links.All}}"{{if eq .Status ""}} aria-current="page"{{end}}>All</a>
+    <a class="nav-link{{if eq .Status "borrowed"}} active{{end}}" href="{{.Links.Borrowed}}"{{if eq .Status "borrowed"}} aria-current="page"{{end}}>Borrowed</a>
+    <a class="nav-link{{if eq .Status "returned"}} active{{end}}" href="{{.Links.Returned}}"{{if eq .Status "returned"}} aria-current="page"{{end}}>Returned</a>
+  </nav>
+  <a class="btn btn-outline-danger{{if .Overdue}} active{{end}}" href="{{.Links.Overdue}}" aria-pressed="{{if .Overdue}}true{{else}}false{{end}}">{{if .Overdue}}✓ {{end}}Overdue only</a>
+  <form class="flex-grow-1 d-flex gap-2" method="get" role="search">
+    {{if .Status}}<input type="hidden" name="status" value="{{.Status}}">{{end}}
+    {{if .Overdue}}<input type="hidden" name="overdue" value="true">{{end}}
+    <label class="visually-hidden" for="q">Search member or book</label>
+    <input class="form-control" id="q" type="search" name="q" maxlength="100" placeholder="Search member or book" value="{{.Query}}">
+    <button class="btn btn-outline-dark" type="submit">Search</button>
+  </form>
+</div>
+
+{{if .Loans}}
+<div class="card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 libra-table">
+      <thead>
+        <tr>
+          <th scope="col">Member</th>
+          <th scope="col">Book</th>
+          <th scope="col">Borrowed</th>
+          <th scope="col">Due</th>
+          <th scope="col">Status</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Loans}}
+        <tr>
+          <td>
+            <div class="fw-semibold">{{.Owner.Name}}</div>
+            <div class="text-secondary small">{{.Owner.Email}}</div>
+          </td>
+          <td><a class="link-body-emphasis text-decoration-none" href="/books/{{.Book.ID}}">{{.Book.Title}}</a></td>
+          <td class="text-nowrap">{{.BorrowedAt.Format "2 Jan"}}</td>
+          <td class="text-nowrap">{{.Due.Format "2 Jan"}}</td>
+          <td>
+            {{if eq .Status "returned"}}
+            <span class="badge border text-body">Returned {{.ReturnedAt.Format "2 Jan"}}</span>
+            {{if .PenaltyDays}}<span class="badge bg-warning-subtle text-warning-emphasis">+{{.PenaltyDays}} days paused</span>{{end}}
+            {{else if .Overdue}}<span class="badge bg-danger-subtle text-danger-emphasis">{{.LateLabel}}</span>
+            {{else}}<span class="badge {{if le .DueIn 1}}bg-warning-subtle text-warning-emphasis{{else}}bg-primary-subtle text-primary-emphasis{{end}}">{{.DueLabel}}</span>{{end}}
+          </td>
+          <td class="text-end">
+            {{if eq .Status "borrowed"}}
+            <button class="btn btn-outline-dark text-nowrap" type="button" data-return="{{.ID}}" data-title="{{.Book.Title}}" data-name="{{.Owner.Name}}" data-busy-label="Returning…">Mark returned</button>
+            {{end}}
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="text-secondary small mt-3">{{.Total}} {{if eq .Total 1}}loan{{else}}loans{{end}}</p>
+{{template "pager" .}}
+{{else}}
+<div class="libra-empty">
+  <h2 class="h4">No loans found</h2>
+  <p class="text-secondary">{{if .Overdue}}Nothing is overdue right now.{{else}}Try another filter or search.{{end}}</p>
+  <a class="btn btn-outline-dark" href="/admin/loans">Show all loans</a>
+</div>
+{{end}}
+{{end}}{{end}}
+
+{{define "scripts"}}<script src="/static/js/loans.js"></script>{{end}}

@@ -1,0 +1,54 @@
+{{define "content"}}{{with .Data}}
+<h1 class="mb-1">My reading list</h1>
+<p class="text-secondary mb-4">Keep track of books you want to read, are reading, or have finished.</p>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <nav class="nav nav-underline mb-4" aria-label="Reading list">
+      {{range .Tabs}}
+      <a class="nav-link{{if .Active}} active{{end}}" href="/reading-list?status={{.Status}}"{{if .Active}} aria-current="page"{{end}}>{{.Label}} <span class="badge rounded-pill text-bg-light border">{{.Count}}</span></a>
+      {{end}}
+    </nav>
+
+    <div class="alert alert-danger" role="alert" id="list-message" hidden></div>
+
+    {{$options := .Options}}
+    {{range .Items}}
+    <article class="card mb-3" data-item="{{.Book.ID}}" data-title="{{.Book.Title}}">
+      <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        {{if .Book.Cover}}<img class="libra-thumb" src="{{.Book.Cover}}" alt="" width="48" height="64">{{else}}<span class="libra-thumb" aria-hidden="true"></span>{{end}}
+        <div class="flex-grow-1 me-auto">
+          <h2 class="h5 mb-1"><a class="link-body-emphasis text-decoration-none" href="/books/{{.Book.ID}}">{{.Book.Title}}</a></h2>
+          {{if .Book.Authors}}<p class="text-secondary small mb-1">{{template "byline" .Book.Authors}}</p>{{end}}
+          {{if .Book.Available}}<span class="badge bg-success-subtle text-success-emphasis">Available</span>{{else}}<span class="badge bg-danger-subtle text-danger-emphasis">All copies on loan</span>{{end}}
+        </div>
+        <label class="visually-hidden" for="status-{{.Book.ID}}">Status of {{.Book.Title}}</label>
+        <select class="form-select w-auto" id="status-{{.Book.ID}}" data-status data-current="{{.Status}}">
+          {{$current := .Status}}
+          {{range $options}}<option value="{{.Value}}"{{if eq .Value $current}} selected{{end}}>{{.Label}}</option>{{end}}
+        </select>
+        <button class="btn btn-link link-secondary fw-semibold text-decoration-none" type="button" data-remove data-busy-label="Removing…">Remove</button>
+      </div>
+    </article>
+    {{else}}
+    <div class="libra-empty">
+      <h2 class="h4">Nothing under “{{.Label}}”</h2>
+      <p class="text-secondary">Add books from their page in the catalog.</p>
+      <a class="btn btn-cta" href="/books">Browse the catalog</a>
+    </div>
+    {{end}}
+  </div>
+
+  <aside class="col-lg-4">
+    <section class="card" id="recommendations" hidden aria-labelledby="recommendations-title">
+      <div class="card-body">
+        <h2 class="h5 mb-1" id="recommendations-title"></h2>
+        <p class="text-secondary small mb-3">From Gramedia</p>
+        <ul class="list-unstyled mb-0" data-recommendations></ul>
+      </div>
+    </section>
+  </aside>
+</div>
+{{end}}{{end}}
+
+{{define "scripts"}}<script src="/static/js/reading-list.js"></script>{{end}}

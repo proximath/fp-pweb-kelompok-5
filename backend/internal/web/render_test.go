@@ -140,3 +140,29 @@ func TestNewRendererReportsBadTemplate(t *testing.T) {
 		t.Fatal("NewRenderer accepted a broken template")
 	}
 }
+
+func TestDate(t *testing.T) {
+	for in, want := range map[string]string{"2026-12-23": "23 Dec 2026", "2027-01-05": "5 Jan 2027", "soon": "soon", "": ""} {
+		if got := Date(in); got != want {
+			t.Errorf("Date(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestDateInTemplates(t *testing.T) {
+	due := "2026-12-23"
+	files := fstest.MapFS{
+		"layout.html":     {Data: []byte(`{{define "layout"}}{{template "content" .}}{{end}}`)},
+		"partials/x.html": {Data: []byte(`{{define "x"}}{{end}}`)},
+		"pages/due.html":  {Data: []byte(`{{define "content"}}Due {{date .Data}}{{end}}`)},
+	}
+	r, err := NewRenderer(files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := httptest.NewRecorder()
+	r.Render(w, 200, "due", Page{Data: &due})
+	if w.Body.String() != "Due 23 Dec 2026" {
+		t.Errorf("body = %q", w.Body.String())
+	}
+}

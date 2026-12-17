@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"path"
 	"strings"
+	"time"
 )
 
 type Viewer struct {
@@ -28,12 +29,20 @@ type Page struct {
 	Data       any
 }
 
+func Date(iso string) string {
+	d, err := time.Parse("2006-01-02", iso)
+	if err != nil {
+		return iso
+	}
+	return d.Format("2 Jan 2006")
+}
+
 type Renderer struct {
 	pages map[string]*template.Template
 }
 
 func NewRenderer(files fs.FS) (*Renderer, error) {
-	base, err := template.ParseFS(files, "layout.html", "partials/*.html")
+	base, err := template.New("layout.html").Funcs(template.FuncMap{"date": Date}).ParseFS(files, "layout.html", "partials/*.html")
 	if err != nil {
 		return nil, fmt.Errorf("parse layout: %w", err)
 	}
