@@ -10,8 +10,8 @@
     ".libra-table tbody tr",
     ".admin-table tbody tr",
   ].join(", ");
-  const step = 60;
-  const longest = 8;
+  const step = 25;
+  const longest = 12;
 
   const items = document.querySelectorAll(targets);
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
