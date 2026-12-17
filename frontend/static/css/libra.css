@@ -43,6 +43,10 @@
   --bs-form-invalid-border-color: var(--libra-danger);
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background-color: var(--libra-bg);
 }
