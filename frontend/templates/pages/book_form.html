@@ -1,10 +1,16 @@
-{{define "content"}}{{template "book_form" .Data}}{{end}}
+{{define "content"}}
+<link rel="stylesheet" href="/static/css/admin-books.css">
+{{template "admin_table" .Data}}
+{{template "book_form" .Data}}
+{{end}}
 {{define "book_form"}}
-  <a href="/admin/books">Manage books</a>
-  <h1 class="my-4">{{if .Book.ID}}Edit book{{else}}Add book{{end}}</h1>
+<dialog id="book-dialog" open aria-labelledby="book-dialog-title">
+  <div class="book-dialog-inner">
+  <h2 id="book-dialog-title" class="h3">{{if .Book.ID}}Edit book{{else}}Add a book{{end}}</h2>
+  <p class="text-secondary">Check the details, then set copies and shelf.</p>
   {{if not .Book.ID}}
-  <section class="bg-body-tertiary rounded p-4 mb-4">
-    <h2 class="h4">Find a title on Gramedia</h2>
+  <section class="bg-body-tertiary rounded p-3 mb-4">
+    <h3 class="h5">Find a title on Gramedia</h3>
     <form id="lookup" class="d-flex gap-2 align-items-end">
       <label class="flex-grow-1">Title or title and author<input type="search" required minlength="2" maxlength="100" name="q" class="form-control mt-1"></label>
       <button class="btn btn-outline-primary">Search</button>
@@ -14,9 +20,9 @@
   </section>
   {{end}}
   <p id="message" role="alert" tabindex="-1" class="text-danger"></p>
-  <form id="book-form" data-id="{{.Book.ID}}" class="row g-4">
+  <form id="book-form" data-id="{{.Book.ID}}" class="row g-3">
     <div class="col-lg-7">
-      <h2 class="h4">Book information</h2>
+      <h3 class="h5">Book information</h3>
       <label class="d-block my-3">Title (required)<input class="form-control" required name="title" value="{{.Book.Title}}" maxlength="255"></label>
       <label class="d-block my-3">ISBN<input class="form-control" name="isbn" value="{{with .Book.ISBN}}{{.}}{{end}}" maxlength="32"></label>
       <label class="d-block my-3">Cover URL<input class="form-control" type="url" name="cover_url" maxlength="500" placeholder="https://" value="{{with .Book.Cover}}{{.}}{{end}}"></label>
@@ -29,7 +35,7 @@
       <label class="d-block mt-3">Synopsis<textarea class="form-control" name="synopsis" rows="6" maxlength="5000">{{with .Book.Synopsis}}{{.}}{{end}}</textarea></label>
     </div>
     <div class="col-lg-5">
-      <h2 class="h4">Authors and categories</h2>
+      <h3 class="h5">Authors and categories</h3>
       <label class="d-block mt-3">Find an author<input id="author-search" class="form-control" type="search" maxlength="100"></label>
       <label class="d-block my-2">Authors (choose 1–10)
         <select class="form-select" name="author_ids" multiple required>{{range .Authors}}<option value="{{.ID}}" {{if $.SelectedAuthor .ID}}selected{{end}}>{{.Name}}</option>{{end}}</select>
@@ -39,7 +45,7 @@
         <select class="form-select" name="category_ids" multiple>{{range .Categories}}<option value="{{.ID}}" {{if $.SelectedCategory .ID}}selected{{end}}>{{.Name}}</option>{{end}}</select>
       </label>
       <div class="input-group"><input class="form-control" id="categories" maxlength="100" aria-label="New category name" placeholder="New category name"><button class="btn btn-outline-primary" type="button" data-create="categories">Add category</button></div>
-      <h2 class="h4 mt-4">Library copies</h2>
+      <h3 class="h5 mt-4">Library copies</h3>
       <div class="row gy-3">
         <label class="col-sm-6">Copies (required)<input class="form-control" type="number" min="1" max="999" name="stock_total" value="{{or .Book.Total 1}}" required></label>
         <label class="col-sm-6">Shelf location<input class="form-control" name="shelf_location" maxlength="50" value="{{with .Book.Shelf}}{{.}}{{end}}"></label>
@@ -47,10 +53,13 @@
     </div>
     <div class="d-flex gap-3 align-items-center">
       <button class="btn btn-primary py-2">{{if .Book.ID}}Save changes{{else}}Add book{{end}}</button>
-      <a href="/admin/books">Cancel</a>
+      <a href="/admin/books" id="cancel-dialog">Cancel</a>
     </div>
   </form>
+  </div>
+</dialog>
 {{end}}
 {{define "scripts"}}
 <script src="/static/js/book-form.js" type="module"></script>
+<script src="/static/js/admin-books.js" type="module"></script>
 {{end}}

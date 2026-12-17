@@ -1,0 +1,235 @@
+.catalog {
+  max-width: 1120px;
+  margin: 8px auto 0;
+  line-height: 1.4;
+  --catalog-gap: 28px;
+}
+
+.catalog h1 {
+  font-size: clamp(1.85rem, 4vw, 2.5rem);
+  line-height: 1.1;
+  margin: 0 0 6px;
+}
+
+.catalog p {
+  color: var(--libra-muted);
+  margin: 0;
+}
+
+.catalog-search,
+.catalog-filters,
+.catalog-footer,
+.catalog-grid {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: var(--catalog-gap);
+}
+
+.catalog .form-control,
+.catalog .form-select {
+  border-radius: 20px;
+  height: 49px;
+  line-height: 1.4;
+  min-width: 0;
+}
+
+.catalog .form-control::placeholder {
+  color: var(--libra-muted);
+}
+
+.catalog-search .btn {
+  height: 50px;
+  min-width: 107px;
+}
+
+.catalog-filters {
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+}
+
+.catalog-filters .form-select {
+  width: 220px;
+  padding-right: 36px;
+  background-size: 12px 9px;
+  text-overflow: ellipsis;
+}
+
+.catalog-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--libra-surface);
+  border: 1.5px solid var(--libra-line);
+  border-radius: 999px;
+  min-height: 44px;
+  padding: 10px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.catalog-chip input {
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--libra-muted);
+  border-radius: 50%;
+}
+
+.catalog-chip:has(:checked) {
+  background: var(--libra-success-soft);
+  border-color: var(--libra-cta);
+}
+
+.catalog-chip input:checked {
+  background: var(--libra-cta);
+  border-color: var(--libra-cta);
+}
+
+.catalog-chip:focus-within,
+.catalog-book:focus-visible {
+  outline: 3px solid var(--libra-primary);
+  outline-offset: 3px;
+}
+
+.catalog-count,
+.catalog-footer {
+  font-size: 0.875rem;
+  color: var(--libra-muted);
+}
+
+.catalog-count {
+  margin-left: auto;
+  font-weight: 500;
+}
+
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 32px 25px;
+}
+
+.catalog-book {
+  border-radius: 18px;
+  overflow: hidden;
+  text-decoration: none;
+  color: var(--libra-ink);
+}
+
+.catalog-book:hover {
+  border-color: var(--libra-muted);
+}
+
+.catalog-cover {
+  aspect-ratio: 3 / 4;
+  display: grid;
+  place-items: center;
+  background: #dae2ff;
+  position: relative;
+}
+
+.catalog-cover span {
+  position: absolute;
+  inset: 8%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font: 500 1.25rem/1.1 var(--libra-heading-font);
+}
+
+.catalog-cover img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  object-fit: cover;
+  background: var(--libra-surface);
+}
+
+.catalog-cover img + span {
+  display: none;
+}
+
+.catalog-info {
+  padding: 14px 16px 16px;
+  min-width: 0;
+}
+
+.catalog-info h2 {
+  font: 700 1rem/1.4 var(--bs-body-font-family);
+  letter-spacing: normal;
+  margin-bottom: 4px;
+}
+
+.catalog-info p {
+  font-size: 0.875rem;
+  margin-bottom: 12px;
+}
+
+.catalog-info .badge {
+  line-height: 1.4;
+  padding: 3px 10px;
+}
+
+.catalog-footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.catalog-footer nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.catalog-footer .btn {
+  padding: 11px 23px;
+}
+
+.catalog-footer [aria-disabled] {
+  color: var(--libra-muted);
+  pointer-events: none;
+}
+
+.catalog-number {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--libra-ink);
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.catalog-number:hover {
+  background: var(--libra-surface);
+}
+
+.catalog-number[aria-current] {
+  color: var(--libra-surface);
+  background: var(--libra-ink);
+}
+
+@media (max-width: 1199px) {
+  .catalog-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (max-width: 991px) {
+  .catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .catalog-filters .form-select { width: 190px; }
+}
+
+@media (max-width: 767px) {
+  .catalog { --catalog-gap: 20px; }
+  .catalog-search { gap: 8px; }
+  .catalog-search .btn { min-width: 0; padding-inline: 16px; }
+  .catalog-filters .form-select { width: calc(50% - 6px); font-size: 0.875rem; }
+  .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+  .catalog-info { padding: 12px 10px; }
+  .catalog-info .badge { padding-inline: 6px; }
+  .catalog-footer { flex-direction: column; }
+  .catalog-footer nav { gap: 4px; }
+  .catalog-footer .btn { padding: 10px; font-size: 0.875rem; }
+}

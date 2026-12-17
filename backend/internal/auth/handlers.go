@@ -162,7 +162,7 @@ func (s *Service) logout(w http.ResponseWriter, r *http.Request) error {
 	if e := httpx.Decode(w, r, nil); e != nil {
 		return e
 	}
-	if _, e := s.db.ExecContext(r.Context(), `UPDATE refresh_tokens SET revoked_at=NOW() WHERE user_id=? AND token_hash=?`, Current(r.Context()).ID, hash(cookie(r, "refresh_token"))); e != nil {
+	if _, e := s.db.ExecContext(r.Context(), `UPDATE refresh_tokens SET revoked_at=NOW() WHERE user_id=? AND token_hash=?`, Current(r.Context()).ID, RefreshTokenHash(r)); e != nil {
 		return e
 	}
 	cookies(w, r, "", "", "")

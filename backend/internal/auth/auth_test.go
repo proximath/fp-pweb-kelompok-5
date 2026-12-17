@@ -3,13 +3,15 @@ package auth_test
 import (
 	"context"
 	"database/sql"
-	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/auth"
-	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/testdb"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/auth"
+	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/testdb"
+	"github.com/proximath/fp-pweb-kelompok-5/backend/internal/user"
 )
 
 func TestLoginLimitByAccount(t *testing.T) {
@@ -73,13 +75,54 @@ func TestSession(t *testing.T) {
 }
 func TestRoleChange(t *testing.T) {
 	db, m, _ := setup(t)
-	testdb.Exec(t, db, "UPDATE users SET role='admin'")
+	users := user.NewRepository(db)
+	if err := users.SetRole(t.Context(), 1, "admin"); err != nil {
+		t.Fatal(err)
+	}
 	w := testdb.Call(m, nil, "POST", "/api/auth/login", `{"email":"reader@example.org","password":"MyPass123"}`)
 	testdb.Check(t, w, 200)
 	c := w.Result().Cookies()
 	testdb.Check(t, testdb.Call(m, c, "GET", "/admin", ""), 204)
-	testdb.Exec(t, db, "UPDATE users SET role='member'")
+	if err := users.SetRole(t.Context(), 1, "member"); err != nil {
+		t.Fatal(err)
+	}
 	testdb.Check(t, testdb.Call(m, c, "GET", "/admin", ""), 403)
+}
+
+func TestDeactivatedUserLosesAccess(t *testing.T) {
+	db, m, cookies := setup(t)
+	users := user.NewRepository(db)
+	if err := users.SetActive(t.Context(), 1, false); err != nil {
+		t.Fatal(err)
+	}
+	testdb.Check(t, testdb.Call(m, cookies, "GET", "/admin", ""), 401)
+	testdb.Check(t, testdb.Call(m, cookies, "GET", "/books", ""), 302)
+	testdb.Check(t, testdb.Call(m, cookies, "POST", "/api/auth/refresh", ""), 401)
+}
+
+func TestRevokeOtherSessions(t *testing.T) {
+	db, m, first := setup(t)
+	users := user.NewRepository(db)
+	login := testdb.Call(m, nil, "POST", "/api/auth/login", `{"email":"reader@example.org","password":"MyPass123"}`)
+	testdb.Check(t, login, 200)
+	current := login.Result().Cookies()
+	r := httptest.NewRequest("PUT", "/api/me/password", nil)
+	for _, c := range current {
+		r.AddCookie(c)
+	}
+	if err := users.RevokeRefreshTokens(t.Context(), 1, auth.RefreshTokenHash(r)); err != nil {
+		t.Fatal(err)
+	}
+	testdb.Check(t, testdb.Call(m, first, "POST", "/api/auth/refresh", ""), 401)
+	renew := testdb.Call(m, current, "POST", "/api/auth/refresh", "")
+	testdb.Check(t, renew, 204)
+
+	// Without a cookie there is no current session to preserve.
+	noSession := httptest.NewRequest("PUT", "/api/me/password", nil)
+	if err := users.RevokeRefreshTokens(t.Context(), 1, auth.RefreshTokenHash(noSession)); err != nil {
+		t.Fatal(err)
+	}
+	testdb.Check(t, testdb.Call(m, renew.Result().Cookies(), "POST", "/api/auth/refresh", ""), 401)
 }
 func TestRefreshRace(t *testing.T) {
 	_, m, c := setup(t)

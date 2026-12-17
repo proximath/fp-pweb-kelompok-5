@@ -23,6 +23,7 @@ type Name struct {
 	Name string `json:"name"`
 }
 type Summary struct {
+	ListISBN   *string `json:"-"`
 	ID         uint64  `json:"id"`
 	Title      string  `json:"title"`
 	Authors    []Name  `json:"authors"`

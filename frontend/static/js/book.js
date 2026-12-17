@@ -1,6 +1,11 @@
 import { action, request } from "./catalog.js";
 const id = document.getElementById("book").dataset.id;
 const path = `/api/books/${id}`;
+const cover = document.querySelector(".book-art img");
+if (cover) {
+  cover.addEventListener("error", () => cover.remove(), { once: true });
+  if (cover.complete && !cover.naturalWidth) cover.remove();
+}
 request(`${path}/store-listing`)
   .then((item) => {
     if (!item.available) return;

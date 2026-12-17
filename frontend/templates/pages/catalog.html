@@ -1,1 +1,72 @@
-{{define "content"}}{{template "book_shelf" .Data}}{{end}}
+{{define "content"}}
+<link rel="stylesheet" href="/static/css/catalog.css">
+{{template "catalog" .Data}}
+{{end}}
+
+{{define "catalog"}}
+<div class="catalog">
+  <header>
+    <h1>Find your next book</h1>
+    <p>Search the collection, then open a book to borrow it.</p>
+  </header>
+
+  <form method="get" role="search" id="catalog-search">
+    <div class="catalog-search">
+      <input class="form-control" type="search" name="q" maxlength="100" value="{{.Filter.Q}}"
+        aria-label="Search by title, author, or ISBN" placeholder="Search by title, author, or ISBN">
+      <button class="btn btn-cta">Search</button>
+    </div>
+    <div class="catalog-filters">
+      <select name="category" class="form-select" aria-label="Category">
+        <option value="">All categories</option>
+        {{range .Categories}}<option value="{{.ID}}" {{if eq .ID $.Filter.Category}}selected{{end}}>{{.Name}}</option>{{end}}
+      </select>
+      <select name="sort" class="form-select" aria-label="Sort books">
+        <option value="title">Sort: Title A–Z</option>
+        <option value="newest" {{if eq .Filter.Sort "newest"}}selected{{end}}>Sort: Newest</option>
+      </select>
+      <label class="catalog-chip"><input type="checkbox" name="available" value="true" {{if .Filter.Available}}checked{{end}}>Available now</label>
+      {{if or .Filter.Q .Filter.Category .Filter.Available}}<a href="/">Clear filters</a>{{end}}
+      <span class="catalog-count">{{.Books.Total}} {{if eq .Books.Total 1}}book{{else}}books{{end}}</span>
+    </div>
+  </form>
+
+  {{if .Books.Items}}
+  <div class="catalog-grid">
+    {{range .Books.Items}}
+    <a class="catalog-book card" href="/books/{{.ID}}">
+      <div class="catalog-cover" aria-hidden="true">
+        {{if .Cover}}<img src="{{.Cover}}" alt="" loading="lazy" width="204" height="272">{{end}}
+        <span>{{.Title}}</span>
+      </div>
+      <div class="catalog-info">
+        <h2 class="text-truncate" title="{{.Title}}">{{.Title}}</h2>
+        <p class="text-truncate" title="{{template "byline" .Authors}}">{{template "byline" .Authors}}</p>
+        {{if .Available}}<span class="badge text-success-emphasis bg-success-subtle">{{.Available}} of {{.Total}} available</span>
+        {{else}}<span class="badge text-danger-emphasis bg-danger-subtle">All copies on loan</span>{{end}}
+      </div>
+    </a>
+    {{end}}
+  </div>
+  <footer class="catalog-footer">
+    <span>Showing {{.First}}–{{.Last}} of {{.Books.Total}}</span>
+    {{if gt (len .Pages) 1}}
+    <nav aria-label="Catalog pages">
+      <a class="btn btn-outline-dark" {{if .Previous}}href="{{.Previous}}"{{else}}aria-disabled="true"{{end}}>‹ Previous</a>
+      {{range .Pages}}
+        {{if .URL}}<a class="catalog-number" href="{{.URL}}" aria-label="Page {{.Label}}" {{if .Current}}aria-current="page"{{end}}>{{.Label}}</a>
+        {{else}}<span aria-hidden="true">{{.Label}}</span>{{end}}
+      {{end}}
+      <a class="btn btn-outline-dark" {{if .Next}}href="{{.Next}}"{{else}}aria-disabled="true"{{end}}>Next ›</a>
+    </nav>
+    {{end}}
+  </footer>
+  {{else}}
+  <div class="libra-empty">
+    <h2 class="h4">No books found</h2>
+    <p>Try another title or <a href="/">browse all books</a>.</p>
+  </div>
+  {{end}}
+</div>
+{{end}}
+{{define "scripts"}}<script src="/static/js/catalog-page.js"></script>{{end}}

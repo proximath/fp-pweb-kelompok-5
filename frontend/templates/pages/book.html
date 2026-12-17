@@ -1,51 +1,75 @@
-{{define "content"}}{{template "book" .Data}}{{end}}
+{{define "content"}}
+<link rel="stylesheet" href="/static/css/book.css">
+{{template "book" .Data}}
+{{end}}
 {{define "book"}}
-<div class="text-break" id="book" data-id="{{.Book.ID}}">
-  <a href="/">Back to catalog</a>
+<div id="book" data-id="{{.Book.ID}}">
+  <a href="/" class="text-secondary text-decoration-none">‹ Catalog</a>
   {{with .Book}}
-  <div class="row g-4 mt-1">
-    <aside class="col-md-4 col-lg-3">
-      {{if .Cover}}<img class="img-fluid shadow-sm mb-4" src="{{.Cover}}" alt="Cover of {{.Title}}">{{end}}
-      <p class="fw-semibold">{{.Available}} of {{.Total}} available{{with .Shelf}} · Shelf {{.}}{{end}}</p>
-      {{block "loan_box" $}}{{end}}
-      <a id="listing" hidden target="_blank" rel="noopener noreferrer"></a>
-    </aside>
-    <div class="col-md-8">
-      <h1>{{.Title}}</h1><p class="lead">{{template "byline" .Authors}}</p>
-      <p>{{template "byline" .Categories}}</p>
-      {{with .Synopsis}}<p class="lh-lg">{{.}}</p>{{end}}
-      <dl class="row">
-        {{with .Publisher}}<dt class="col-4">Publisher</dt><dd class="col-8">{{.}}</dd>{{end}}
-        {{with .Year}}<dt class="col-4">Published</dt><dd class="col-8">{{.}}</dd>{{end}}
-        {{with .ISBN}}<dt class="col-4">ISBN</dt><dd class="col-8">{{.}}</dd>{{end}}
-        {{with .Pages}}<dt class="col-4">Pages</dt><dd class="col-8">{{.}}</dd>{{end}}
-        {{with .Language}}<dt class="col-4">Language</dt><dd class="col-8">{{.}}</dd>{{end}}
+  <div class="book-main">
+    <div class="book-art">
+      {{if .Cover}}<img src="{{.Cover}}" alt="Cover of {{.Title}}">{{end}}
+      <span aria-hidden="true">{{.Title}}</span>
+    </div>
+    <div class="book-info">
+      <header>
+        {{range .Categories}}<span class="badge text-bg-light border mb-2">{{.Name}}</span> {{end}}
+        <h1>{{.Title}}</h1>
+        {{if .Authors}}<p class="fs-5 text-secondary mb-0">by {{template "byline" .Authors}}</p>{{end}}
+      </header>
+      <div class="d-flex flex-wrap gap-3 align-items-center">
+        {{if $.ReviewsReady}}
+          <a class="link-dark" href="#reviews">{{if .Rating.Count}}<strong>★ {{printf "%.1f" $.Average}}</strong> Libra readers · {{.Rating.Count}} {{if eq .Rating.Count 1}}review{{else}}reviews{{end}}{{else}}No reviews yet{{end}}</a>
+        {{end}}
+        <a id="listing" hidden target="_blank" rel="noopener noreferrer"></a>
+      </div>
+      <div class="book-stock">
+        {{if .Available}}<span class="badge bg-success-subtle text-success-emphasis">{{.Available}} of {{.Total}} available</span>
+        {{else}}<span class="badge bg-danger-subtle text-danger-emphasis">All copies on loan</span>{{end}}
+        {{with .Shelf}}<span class="ms-2 text-secondary">Shelf {{.}}</span>{{end}}
+        {{block "loan_box" $}}{{end}}
+      </div>
+      {{with .Synopsis}}<section><h2>About this book</h2><p class="book-text">{{.}}</p></section>{{end}}
+      <dl>
+        {{with .Publisher}}<div><dt>Publisher</dt><dd>{{.}}</dd></div>{{end}}
+        {{with .Year}}<div><dt>Year</dt><dd>{{.}}</dd></div>{{end}}
+        {{with .Pages}}<div><dt>Pages</dt><dd>{{.}}</dd></div>{{end}}
+        {{with .Language}}<div><dt>Language</dt><dd>{{.}}</dd></div>{{end}}
+        {{with .ISBN}}<div><dt>ISBN</dt><dd>{{.}}</dd></div>{{end}}
       </dl>
       {{if eq $.User.Role "admin"}}<a href="/admin/books/{{.ID}}/edit">Edit book</a>{{end}}
-      <section class="mt-5 border-top pt-4" id="reviews">
-        <h2>Reader reviews</h2>
-        {{if $.ReviewsReady}}
-          {{if .Rating.Count}}<p>{{printf "%.1f" $.Average}} out of 5 from {{.Rating.Count}} readers</p>{{else}}<p>No reviews yet.</p>{{end}}
-          <p role="alert" class="text-danger" id="message"></p>
-          {{if and .Me.Borrowed (not .Me.Review)}}
-            <form id="review-form">{{template "review_fields"}}</form>
-          {{else if not .Me.Borrowed}}<p>Borrow this book to review it.</p>{{end}}
-          {{range $.Reviews.Items}}
-          <article class="border-top py-3" data-review="{{.ID}}">
-            <h3 class="h5">{{.User.Name}}{{if .Mine}} (you){{end}} · {{.Rating}}/5</h3>
-            <p class="small text-body-secondary">{{.Created.Format "2 Jan 2006"}}</p>
-            <p>{{.Body}}</p>
-            {{if .Mine}}<details><summary class="py-2">Edit your review</summary>
-              <form data-edit="{{.ID}}">{{template "review_fields" .}}</form>
-            </details>{{end}}
-            {{if or .Mine (eq $.User.Role "admin")}}<button class="btn btn-outline-danger py-2" data-delete="{{.ID}}">Delete review</button>{{end}}
-          </article>
-          {{end}}
-          {{template "pager" $}}
-        {{else}}<p>Reviews are unavailable until loans are connected.</p>{{end}}
-      </section>
     </div>
   </div>
+  <section id="reviews" class="border-top">
+    <h2>Reviews {{if $.ReviewsReady}}<span class="badge bg-white text-dark border">{{.Rating.Count}}</span>{{end}}</h2>
+    {{if $.ReviewsReady}}
+      <p role="alert" class="text-danger" id="message"></p>
+      {{if and .Me.Borrowed (not .Me.Review)}}
+        <form id="review-form" class="book-review">
+          <h3>Your review</h3>
+          <p class="text-secondary">You borrowed this book, so you can review it.</p>
+          {{template "review_fields"}}
+        </form>
+      {{else if not .Me.Borrowed}}<p>Borrow this book to review it.</p>{{end}}
+      <div class="book-reviews">
+        {{range $.Reviews.Items}}
+        <article class="book-review" data-review="{{.ID}}">
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <h3 class="mb-0">{{.User.Name}}{{if .Mine}} (you){{end}}</h3>
+            <span aria-label="{{.Rating}} out of 5">{{template "stars" .Rating}}</span>
+            <time class="ms-auto small text-secondary">{{.Created.Format "2 Jan 2006"}}</time>
+          </div>
+          <p class="book-text mt-3">{{.Body}}</p>
+          {{if .Mine}}<details><summary class="py-2">Edit your review</summary>
+            <form data-edit="{{.ID}}">{{template "review_fields" .}}</form>
+          </details>{{end}}
+          {{if or .Mine (eq $.User.Role "admin")}}<button class="btn btn-link text-danger px-0" data-delete="{{.ID}}">Delete review</button>{{end}}
+        </article>
+        {{end}}
+      </div>
+      {{template "pager" $}}
+    {{else}}<p>Reviews are unavailable until loans are connected.</p>{{end}}
+  </section>
   {{end}}
 </div>
 {{end}}
@@ -53,8 +77,14 @@
 <script type="module" src="/static/js/book.js"></script>
 {{if .Data.Book.Me.Check}}<script defer src="/static/js/book-loan.js"></script>{{end}}
 {{end}}
+{{define "stars"}}{{if eq . 5}}★★★★★{{else if eq . 4}}★★★★☆{{else if eq . 3}}★★★☆☆{{else if eq . 2}}★★☆☆☆{{else}}★☆☆☆☆{{end}}{{end}}
 {{define "review_fields"}}
-<label>Rating out of 5<input type="number" min="1" max="5" name="rating" class="form-control" required {{if .}}value="{{.Rating}}"{{end}}></label>
-<label class="d-block my-3">Your review<textarea class="form-control" rows="4" maxlength="2000" name="body" required>{{with .}}{{.Body}}{{end}}</textarea></label>
-<button class="btn btn-primary py-2 mb-3">{{if .}}Save changes{{else}}Post review{{end}}</button>
+<fieldset class="book-stars">
+  <legend class="visually-hidden">Rating out of 5</legend>
+  {{range $i := 6}}{{if $i}}
+  <label><input class="visually-hidden" type="radio" name="rating" value="{{$i}}" required {{if and $ (eq $.Rating $i)}}checked{{end}}><span class="visually-hidden">{{$i}} out of 5</span></label>
+  {{end}}{{end}}
+</fieldset>
+<label class="d-block my-3">What did you think?<textarea class="form-control mt-2" rows="4" maxlength="2000" name="body" required>{{with .}}{{.Body}}{{end}}</textarea></label>
+<button class="btn btn-cta">{{if .}}Save changes{{else}}Post review{{end}}</button>
 {{end}}

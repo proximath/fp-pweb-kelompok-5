@@ -1,5 +1,13 @@
 import { action, request } from "./catalog.js";
 const form = document.getElementById("book-form");
+const dialog = document.getElementById("book-dialog");
+dialog.removeAttribute("open");
+dialog.showModal();
+dialog.addEventListener("close", () => {
+  if (!location.pathname.endsWith("/new") && !location.pathname.endsWith("/edit"))
+    return;
+  location.assign("/admin/books");
+});
 const fields = form.elements;
 const lookup = document.getElementById("lookup");
 lookup?.addEventListener("submit", async (event) => {
