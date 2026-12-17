@@ -2,7 +2,6 @@
 
 (() => {
   const message = document.getElementById("loan-message");
-  const flashKey = "libra-loan-message";
   const perDay = Number(message.dataset.penaltyPerDay) || 1;
 
   function show(kind, title, text) {
@@ -35,24 +34,14 @@
     return { title, text: late + "you can borrow again after " + until + "." };
   }
 
-  const saved = sessionStorage.getItem(flashKey);
-  if (saved) {
-    sessionStorage.removeItem(flashKey);
-    try {
-      const flash = JSON.parse(saved);
-      show("success", flash.title, flash.text);
-    } catch {
-      sessionStorage.removeItem(flashKey);
-    }
-  }
-
   document.querySelectorAll("[data-return]").forEach((button) => {
     button.addEventListener("click", async () => {
       message.hidden = true;
       Libra.setBusy(button, true);
       const result = await Libra.post("/api/loans/" + encodeURIComponent(button.dataset.return) + "/return");
       if (result.ok) {
-        sessionStorage.setItem(flashKey, JSON.stringify(summary(result.data, button)));
+        const done = summary(result.data, button);
+        Libra.flash(done.title, done.text);
         window.location.reload();
         return;
       }

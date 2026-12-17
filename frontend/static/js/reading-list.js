@@ -19,6 +19,7 @@
       select.disabled = true;
       const result = await Libra.patch(path, { status: select.value });
       if (result.ok) {
+        Libra.flash("Moved to " + select.options[select.selectedIndex].text, "“" + card.dataset.title + "”");
         window.location.reload();
         return;
       }
@@ -32,6 +33,7 @@
       Libra.setBusy(remove, true);
       const result = await Libra.del(path);
       if (result.ok) {
+        Libra.flash("Removed from your reading list", "“" + card.dataset.title + "”");
         window.location.reload();
         return;
       }

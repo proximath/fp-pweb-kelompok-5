@@ -31,8 +31,11 @@
       return;
     }
     select.dataset.current = after;
-    note.className = "small mt-2 mb-0 text-success";
-    note.textContent = after === "" ? "Removed from your reading list." : "Saved to your reading list.";
+    if (after === "") {
+      Libra.toast("Removed from your reading list");
+    } else {
+      Libra.toast("Saved to your reading list", "Marked as " + select.options[select.selectedIndex].text + ".");
+    }
   });
 })();
 

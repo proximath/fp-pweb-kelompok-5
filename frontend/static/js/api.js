@@ -146,12 +146,75 @@ const Libra = (() => {
   function setBusy(button, busy) {
     if (busy) {
       button.dataset.idleLabel = button.textContent;
-      button.textContent = button.dataset.busyLabel || button.textContent;
+      const spinner = document.createElement("span");
+      spinner.className = "spinner-border spinner-border-sm me-2";
+      spinner.setAttribute("aria-hidden", "true");
+      button.replaceChildren(spinner, button.dataset.busyLabel || button.textContent);
+      button.setAttribute("aria-busy", "true");
       button.disabled = true;
       return;
     }
     button.textContent = button.dataset.idleLabel || button.textContent;
+    button.removeAttribute("aria-busy");
     button.disabled = false;
+  }
+
+  const flashKey = "libra-flash";
+
+  function toast(title, text) {
+    let stack = document.getElementById("libra-toasts");
+    if (!stack) {
+      stack = document.createElement("div");
+      stack.id = "libra-toasts";
+      stack.className = "toast-container position-fixed bottom-0 end-0 p-3 libra-toasts";
+      document.body.append(stack);
+    }
+
+    const box = document.createElement("div");
+    box.className = "toast libra-toast";
+    box.setAttribute("role", "status");
+    box.setAttribute("aria-live", "polite");
+    box.setAttribute("aria-atomic", "true");
+
+    const body = document.createElement("div");
+    body.className = "toast-body";
+    const icon = document.createElement("span");
+    icon.className = "libra-toast-icon";
+    icon.setAttribute("aria-hidden", "true");
+    const words = document.createElement("div");
+    words.className = "libra-toast-text";
+    const heading = document.createElement("strong");
+    heading.textContent = title;
+    words.append(heading);
+    if (text) {
+      words.append(text);
+    }
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "btn-close btn-close-white";
+    close.setAttribute("aria-label", "Close");
+    close.dataset.bsDismiss = "toast";
+    body.append(icon, words, close);
+    box.append(body);
+    stack.append(box);
+
+    box.addEventListener("hidden.bs.toast", () => box.remove());
+    bootstrap.Toast.getOrCreateInstance(box, { delay: 5000 }).show();
+  }
+
+  function flash(title, text) {
+    sessionStorage.setItem(flashKey, JSON.stringify({ title, text }));
+  }
+
+  const saved = sessionStorage.getItem(flashKey);
+  if (saved) {
+    sessionStorage.removeItem(flashKey);
+    try {
+      const message = JSON.parse(saved);
+      toast(String(message.title), message.text ? String(message.text) : "");
+    } catch {
+      sessionStorage.removeItem(flashKey);
+    }
   }
 
   return {
@@ -165,5 +228,7 @@ const Libra = (() => {
     formValues,
     nextPath,
     setBusy,
+    toast,
+    flash,
   };
 })();
