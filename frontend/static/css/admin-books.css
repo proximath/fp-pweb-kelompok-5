@@ -9,9 +9,10 @@
 .admin-table td { min-width: 125px; }
 .admin-table td:first-child { min-width: 190px; }
 .admin-table td .btn { padding: 8px 12px; }
-#book-dialog { width: min(900px, calc(100vw - 24px)); max-height: min(90dvh, 980px); border: 0; padding: 0; border-radius: 28px; box-shadow: 0 24px 80px #14141433; }
+#book-dialog { --dialog-max: min(90dvh, 980px); width: min(900px, calc(100vw - 24px)); max-height: var(--dialog-max); border: 0; padding: 14px 8px; overflow: hidden; border-radius: 28px; box-shadow: 0 24px 80px #14141433; }
 #book-dialog::backdrop { background: #14141499; }
-.book-dialog-inner { padding: clamp(20px, 4vw, 36px); }
+.book-dialog-inner { max-height: calc(var(--dialog-max) - 28px); overflow-y: auto; overscroll-behavior: contain; padding: clamp(6px, 4vw - 14px, 22px) clamp(12px, 4vw - 8px, 28px); }
+.book-dialog-inner, #book-dialog select[multiple] { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--libra-muted) 45%, transparent) transparent; }
 #book-dialog #book-form { max-width: 100%; }
 @media (max-width: 767px) {
   .admin-search { flex-wrap: wrap; }
