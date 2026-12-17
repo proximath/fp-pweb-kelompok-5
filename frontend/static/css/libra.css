@@ -143,9 +143,37 @@ h1, h2, h3, h4, h5, h6,
   transform: rotate(180deg);
 }
 
+.libra-nav .nav-link {
+  position: relative;
+  isolation: isolate;
+}
+
 .libra-nav .nav-link.active {
-  background: var(--libra-bg);
   color: var(--libra-ink);
+}
+
+.libra-nav-pill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 999px;
+  background: var(--libra-bg);
+  view-transition-name: libra-nav-pill;
+}
+
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-group(libra-nav-pill) {
+  animation-duration: 0.4s;
+  animation-timing-function: cubic-bezier(0.3, 0.8, 0.2, 1);
+  mix-blend-mode: multiply;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
 }
 
 .dropdown-menu {
@@ -575,6 +603,10 @@ article:has(.stretched-link):hover > .bg-body-tertiary {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+
   *,
   *::before,
   *::after {

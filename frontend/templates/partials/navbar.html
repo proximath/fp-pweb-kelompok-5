@@ -12,12 +12,12 @@
       </button>
       <div class="collapse navbar-collapse" id="nav-menu">
         <ul class="navbar-nav me-auto">
-          <li class="nav-item"><a class="nav-link{{if eq $.Active "catalog"}} active{{end}}" {{if eq $.Active "catalog"}}aria-current="page"{{end}} href="/">Catalog</a></li>
-          <li class="nav-item"><a class="nav-link{{if eq $.Active "loans"}} active{{end}}" {{if eq $.Active "loans"}}aria-current="page"{{end}} href="/loans">My loans</a></li>
-          <li class="nav-item"><a class="nav-link{{if eq $.Active "reading-list"}} active{{end}}" {{if eq $.Active "reading-list"}}aria-current="page"{{end}} href="/reading-list">Reading list</a></li>
+          <li class="nav-item"><a class="nav-link{{if eq $.Active "catalog"}} active{{end}}" {{if eq $.Active "catalog"}}aria-current="page"{{end}} href="/">Catalog{{if eq $.Active "catalog"}}<span class="libra-nav-pill" aria-hidden="true"></span>{{end}}</a></li>
+          <li class="nav-item"><a class="nav-link{{if eq $.Active "loans"}} active{{end}}" {{if eq $.Active "loans"}}aria-current="page"{{end}} href="/loans">My loans{{if eq $.Active "loans"}}<span class="libra-nav-pill" aria-hidden="true"></span>{{end}}</a></li>
+          <li class="nav-item"><a class="nav-link{{if eq $.Active "reading-list"}} active{{end}}" {{if eq $.Active "reading-list"}}aria-current="page"{{end}} href="/reading-list">Reading list{{if eq $.Active "reading-list"}}<span class="libra-nav-pill" aria-hidden="true"></span>{{end}}</a></li>
           {{if .IsAdmin}}
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle{{if eq $.Active "admin"}} active{{end}}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Admin</a>
+            <a class="nav-link dropdown-toggle{{if eq $.Active "admin"}} active{{end}}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Admin{{if eq $.Active "admin"}}<span class="libra-nav-pill" aria-hidden="true"></span>{{end}}</a>
             <ul class="dropdown-menu">
               <li><a class="dropdown-item" href="/admin/books">Books</a></li>
               <li><a class="dropdown-item" href="/admin/loans">Loans</a></li>
@@ -28,7 +28,7 @@
         </ul>
         <ul class="navbar-nav">
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle libra-account{{if eq $.Active "profile"}} active{{end}}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">{{.Name}}</a>
+            <a class="nav-link dropdown-toggle libra-account{{if eq $.Active "profile"}} active{{end}}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><span data-account-name>{{.Name}}</span>{{if eq $.Active "profile"}}<span class="libra-nav-pill" aria-hidden="true"></span>{{end}}</a>
             <ul class="dropdown-menu dropdown-menu-end">
               <li><a class="dropdown-item" href="/profile">Profile</a></li>
               <li><hr class="dropdown-divider"></li>
