@@ -17,7 +17,7 @@ profileForm.addEventListener("submit", async (event) => {
 
   profileForm.elements.name.value = result.data.name;
   profileForm.elements.email.value = result.data.email;
-  const account = document.querySelector(".libra-account");
+  const account = document.querySelector("[data-account-name]");
   if (account) {
     account.textContent = result.data.name;
   }
